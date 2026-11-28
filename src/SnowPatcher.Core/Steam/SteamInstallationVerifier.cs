@@ -26,7 +26,7 @@ public static class SteamInstallationVerifier
                 ulong.Parse(depot.Values["manifest"], CultureInfo.InvariantCulture));
             if (manifest is null || manifest.FilenamesEncrypted || manifest.Files is null)
             {
-                throw new InvalidDataException("Steam's reference data is missing. Verify the game files in Steam, then check again.");
+                throw new InvalidDataException("SnowPatcher couldn't find Steam's original file list. Keep a backup of your changes, then verify SnowRunner in Steam. Missing Steam depot manifest.");
             }
 
             foreach (var file in manifest.Files)
@@ -128,7 +128,7 @@ public static class SteamInstallationVerifier
                 var manifest = FindCachedManifest(cacheDirectories, depotId, manifestId);
                 if (manifest is null)
                 {
-                    return Unknown(buildId, "Steam's reference data for this build is missing or unreadable. Use Steam's file verification to refresh it.");
+                    return Unknown(buildId, "SnowPatcher couldn't read Steam's file list for this version of SnowRunner. Keep a backup of your changes before verifying the game files in Steam.");
                 }
 
                 if (manifest.Files is null)

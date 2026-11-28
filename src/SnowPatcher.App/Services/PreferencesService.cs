@@ -16,7 +16,7 @@ public sealed class PreferencesService
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             Current = new AppPreferences();
-            LoadError = error.Message + " Default preferences are in use.";
+            LoadError = "Couldn't load your preferences. SnowPatcher is using the default settings. " + error.Message;
         }
 
         try

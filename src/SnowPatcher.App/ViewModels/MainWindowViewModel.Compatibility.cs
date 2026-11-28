@@ -33,7 +33,7 @@ public sealed partial class MainWindowViewModel
         SetCompatibilitySummary("");
         foreach (var mod in Mods)
         {
-            mod.SetCompatibilityState("Not checked", "The selection changed. A new check is needed.");
+            mod.SetCompatibilityState("Not checked", "Your enabled mods changed. A new check is needed.");
         }
 
         RefreshCompatibilityActions();
@@ -97,10 +97,10 @@ public sealed partial class MainWindowViewModel
 
             foreach (var mod in Mods.Where(m => m.IsEnabled))
             {
-                mod.SetCompatibilityState("Needs review", error.Message);
+                mod.SetCompatibilityState("Check failed", error.Message);
             }
 
-            SetCompatibilitySummary(error.Message);
+            SetCompatibilitySummary("Couldn't check your mods. Select Check mods to try again. " + error.Message);
         }
         finally
         {
@@ -156,22 +156,28 @@ public sealed partial class MainWindowViewModel
         _isApplying = true;
         RefreshApplyActions();
         string message;
+        var applyFailed = false;
         try
         {
             var result = await RunGameOperationAsync(() => _patchInstaller.ApplyAsync(installation, selected, new Progress<string>(SetStatus)));
-            message = result.Recovered ? "Recovery completed." : result.Changed ? selected.Length == 0 ? "Mods removed." : "Mods applied." : "No changes to apply.";
+            message = result.Recovered ? "Game files recovered." : result.Changed ? selected.Length == 0 ? "Mods removed." : "Mods applied." : "No changes to apply.";
             if (result.HasWarnings)
             {
-                message += " Some translations were skipped. Click a check result for details.";
+                message += " " + TranslationWarning;
             }
             _hasBackups = (await _backupStore.ListAsync(installation)).Count > 0;
         }
         catch (Exception error) when (IsLibraryError(error) || error is System.Text.Json.JsonException)
         {
-            message = error.Message + (ShowRecovery ? "" : " Use Check mods to try again.");
+            applyFailed = true;
+            message = error.Message;
         }
         finally { _isApplying = false; RefreshApplyActions(); }
         await StartCompatibilityAsync(false);
+        if (applyFailed && _patchCheck?.Report.HasBlockingIssues != true && _patchCheck?.BlockReason is null)
+        {
+            message = "Couldn't apply the mods. Select Check mods to try again. " + message;
+        }
         if (_acceptedInstallation is { } request && IsPendingInstallationApplied(request))
         {
             try

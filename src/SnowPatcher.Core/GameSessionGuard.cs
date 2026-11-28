@@ -30,12 +30,12 @@ public static class GameSessionGuard
                             }
                         }
 
-                        return "Close SnowRunner before restoring a backup.";
+                        return "SnowRunner is open. Close it before restoring a backup.";
                     }
                     catch (InvalidOperationException) { }
                     catch (Win32Exception)
                     {
-                        return "Close SnowRunner before restoring a backup.";
+                        return "SnowRunner may still be open. Close it before restoring a backup.";
                     }
                 }
             }
@@ -56,7 +56,7 @@ public static class GameSessionGuard
     {
         if (GetRestoreBlockReason(installation) is not null)
         {
-            throw new InvalidOperationException("Close SnowRunner before applying mods.");
+            throw new InvalidOperationException("Close SnowRunner so SnowPatcher can apply your mods.");
         }
     }
 }

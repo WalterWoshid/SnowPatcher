@@ -61,7 +61,7 @@ internal static class EpicInstallationVerifier
     {
         if (state.ManifestPath is null)
         {
-            throw new InvalidDataException("Epic's reference manifest is missing. Verify SnowRunner in Epic Games to refresh it.");
+            throw new InvalidDataException("SnowPatcher couldn't find Epic's file list for SnowRunner. Keep a backup of your changes, then verify SnowRunner in Epic Games. Missing reference manifest.");
         }
         var manifest = EpicManifest.Read(state.ManifestPath);
         if (manifest.BuildVersion != state.BuildId || manifest.AppName != state.AppName)

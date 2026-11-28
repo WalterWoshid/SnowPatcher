@@ -31,14 +31,14 @@ internal static class AutomaticSelectionChecks
             await window.SelectGameFolderAsync(game.RootDirectory);
             await window.CheckCompatibilityAsync();
             await window.ApplyQueuedSelectionAsync();
-            Require(window.StatusText == "Pending - applies when SnowRunner closes.",
+            Require(window.StatusText == "Mods will be applied when you close SnowRunner.",
                 "Mods already enabled in a 1.6.0 library must be picked up on upgrade.");
             await window.AddArchivesAsync([second.Archive.SourcePath]);
             await window.CheckCompatibilityAsync();
             await window.ApplyQueuedSelectionAsync();
             Require(!runningGame.HasExited, "The fixture game process exited early.");
             Require(window.IsGameRunning, "SnowPatcher did not detect the fixture game process.");
-            Require(window.StatusText == "Pending - applies when SnowRunner closes.",
+            Require(window.StatusText == "Mods will be applied when you close SnowRunner.",
                 $"The running game must show a pending selection. Actual status: {window.StatusText}");
             Require(File.ReadAllBytes(game.InitialPakPath).SequenceEqual(original), "A queued import patched a running game.");
         }
@@ -58,6 +58,8 @@ internal static class AutomaticSelectionChecks
             await window.CheckCompatibilityAsync();
             await window.ApplyQueuedSelectionAsync();
             Require(!Contains(other, "EXTRA_LABEL"), "The queued selection was applied to another installation.");
+            Require(window.StatusText.Contains("this copy of SnowRunner", StringComparison.Ordinal),
+                "The status must explain that the mods weren't applied to the other installation.");
 
             await window.SelectGameFolderAsync(game.RootDirectory);
             await window.CheckCompatibilityAsync();
@@ -92,14 +94,19 @@ internal static class AutomaticSelectionChecks
             await window.ApplyQueuedSelectionAsync();
             Require(File.ReadAllBytes(game.InitialPakPath).SequenceEqual(original),
                 "Opening SnowPatcher must preserve an explicitly restored backup.");
+            Require(window.StatusText.Contains("backup restore", StringComparison.Ordinal),
+                "The status must explain why auto-apply is paused after restoring a backup.");
 
             var beforeConflict = File.ReadAllBytes(game.InitialPakPath);
             window.Mods.Single(m => m.ToRecord().PackageId == first.Archive.Package!.Manifest.Id).IsEnabled = true;
             await window.AddArchivesAsync([conflicting.Archive.SourcePath]);
             await window.CheckCompatibilityAsync();
             await window.ApplyQueuedSelectionAsync();
-            Require(window.Compatibility?.HasBlockingIssues == true && window.StatusText.Contains("overlap", StringComparison.OrdinalIgnoreCase),
-                "A conflicting selection must explain why it could not apply.");
+            Require(window.StatusText.Contains("under Compatibility", StringComparison.Ordinal) &&
+                window.Compatibility?.Mods.Any(m => m.HasBlockingIssues &&
+                    m.Detail.Contains("Conflicting operation:", StringComparison.Ordinal) &&
+                    m.Detail.Contains(languageFile, StringComparison.Ordinal)) == true,
+                "A conflicting selection must offer a plain next step and retain the operation and file details.");
             Require(File.ReadAllBytes(game.InitialPakPath).SequenceEqual(beforeConflict), "A conflict changed the live archive.");
         }
 

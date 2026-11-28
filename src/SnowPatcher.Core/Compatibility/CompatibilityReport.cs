@@ -12,11 +12,11 @@ public sealed record ModCompatibility(Guid LibraryId, string Name, ImmutableArra
     public bool HasBlockingIssues => Issues.Any(i => i.IsBlocking);
     public bool HasWarnings => Issues.Any(i => !i.IsBlocking);
     public string Status => HasBlockingCode("conflict") ? "Conflict" :
-        HasBlockingCode("dependency") ? "Dependency" :
-        HasBlockingCode("changed") ? "Changed" :
-        HasBlockingCode("missing") ? "Missing" :
-        HasBlockingCode("manual") ? "Manual ZIP" : HasBlockingIssues ? "Needs review" : HasWarnings ? "Translation skipped" : "Matches";
-    public string Detail => Issues.Length == 0 ? "This mod's required game files match." :
+        HasBlockingCode("dependency") ? "Required mods" :
+        HasBlockingCode("changed") ? "Files changed" :
+        HasBlockingCode("missing") ? "Files missing" :
+        HasBlockingCode("manual") ? "Unsupported ZIP" : HasBlockingIssues ? "Can't apply" : HasWarnings ? "Text warning" : "Compatible";
+    public string Detail => Issues.Length == 0 ? "This mod passed the compatibility check." :
         string.Join("\n\n", Issues.Select(i => i.Message + (i.Operation is null ? "" : $"\nOperation: {i.Operation}") +
             (i.Target is null ? "" : $"\nTarget: {i.Target}")));
 
@@ -34,12 +34,12 @@ public sealed record CompatibilityReport(DateTimeOffset CheckedAt, string GameRo
     public bool HasIssues => Mods.Any(m => !m.Issues.IsEmpty);
     public bool HasBlockingIssues => Mods.Any(m => m.HasBlockingIssues);
     public bool HasWarnings => Mods.Any(m => m.HasWarnings);
-    public string BaselineDetail => UsesManagedBaseline ? "Checked against SnowPatcher's saved starting files for this build." : InitialPakState switch
+    public string BaselineDetail => UsesManagedBaseline ? "Checked using the game files SnowPatcher saved before applying mods for this version." : InitialPakState switch
     {
         FileVerificationState.Original => $"initial.pak matches {(Store == GameStore.Epic ? "Epic's" : "Steam's")} original for this build.",
-        FileVerificationState.Changed => "Checked against the existing modified installation. Patches must match these files before they can be applied.",
-        _ when Store == GameStore.Manual => "Checked against the installed files. No launcher reference is available to verify originals.",
-        _ => "The launcher's original initial.pak could not be verified. These results describe the installed files."
+        FileVerificationState.Changed => "Your game files have been modified. This check uses the files you currently have.",
+        _ when Store == GameStore.Manual => "Checked your installed game files. There's no launcher file list to compare them with.",
+        _ => "SnowPatcher couldn't verify the original initial.pak with your launcher. This check uses your installed game files."
     };
 }
 

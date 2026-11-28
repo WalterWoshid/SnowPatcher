@@ -108,7 +108,7 @@ public sealed partial class MainWindowViewModel
             if (request.Automatic && request.SelectionFingerprint != PendingSelectionFingerprint())
             {
                 CompletePendingInstallation();
-                SetPendingInstallationText("Automatic installation stopped because your mod selection changed. Review the selection before updating again.");
+                SetPendingInstallationText("The automatic update stopped because your mod list or game folder changed. You can still update the mod from your list.");
                 return false;
             }
             var token = _archiveImportCancellation.Token;
@@ -133,7 +133,7 @@ public sealed partial class MainWindowViewModel
 
             if (request.Automatic && (!CurrentPreferences.AutomaticallyUpdateMods || AutomaticUpdatesPaused))
             {
-                SetPendingInstallationText("Automatic mod updates are paused. Resume updates to finish installing this mod.");
+                SetPendingInstallationText("Automatic mod updates are paused. Turn them back on to finish installing this mod.");
                 return false;
             }
 
@@ -160,7 +160,7 @@ public sealed partial class MainWindowViewModel
                 return true;
             }
 
-            SetPendingInstallationText(StatusText.Length > 0 ? StatusText : _patchCheck?.BlockReason ?? "The mod was added, but it could not be applied. Check the mod list for details.");
+            SetPendingInstallationText(StatusText.Length > 0 ? StatusText : _patchCheck?.BlockReason ?? "The mod is in your list. Select its result under Compatibility to see why it couldn't be applied.");
             return false;
         }
         catch (Exception error) when (IsApplicationUpdateError(error))

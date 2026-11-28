@@ -10,7 +10,7 @@ public sealed class ModItemViewModel : ObservableObject
     private string _error = "";
     private string _busyText = "";
     private string _checkStatus = "Not checked";
-    private string _checkDetail = "Run Check mods to inspect the enabled selection.";
+    private string _checkDetail = "Select Check mods to check the mods you've turned on.";
     private string _unavailableReason;
     private string? _requiredSnowPatcherVersion;
 
@@ -42,7 +42,7 @@ public sealed class ModItemViewModel : ObservableObject
     public string Name => Source?.Name ?? Archive.Package?.Manifest.Name ?? _record.DisplayName ?? Archive.DisplayName;
     public string SourcePath => Archive.SourcePath;
     public string Version => IsUnavailable ? "Unknown" : Archive.Package?.Manifest.Version ?? Source?.Version ?? "Unknown";
-    public string VersionDetail => (Version == "Unknown" ? "This ZIP does not provide a verified mod version." : Version) +
+    public string VersionDetail => (Version == "Unknown" ? "SnowPatcher couldn't read the mod version from this ZIP." : Version) +
         (Archive.Package?.Manifest.MinSnowPatcherVersion is { } minimum ? $"\nRequires SnowPatcher {minimum} or newer." : "") +
         (HasPreviousVersions ? "\nClick to choose a previous version." : "");
     public bool HasPreviousVersions => _record.PackageId != BuiltinMods.IndicatorId && _record.PreviousDownloads.Length > 0;
@@ -53,7 +53,7 @@ public sealed class ModItemViewModel : ObservableObject
     public string ToggleLabel => $"{(IsEnabled ? "Disable" : "Enable")} {Name}";
     public string RemoveLabel => $"Remove {Name}";
     public string Details => $"{Name}" + (Archive.Package is { } package ? "\nBy " + string.Join(", ", package.Manifest.Authors) : "") +
-        $"\n{(IsUnavailable ? _unavailableReason.Length > 0 ? _unavailableReason : "ZIP unavailable" : Archive.Package is null ? "Manual ZIP" : "Files checked")}\n{SourcePath}" +
+        $"\n{(IsUnavailable ? _unavailableReason.Length > 0 ? _unavailableReason : "ZIP unavailable" : Archive.Package is null ? "Unsupported ZIP" : "Files checked")}\n{SourcePath}" +
         (ModPage is { } page ? "\n" + page.AbsoluteUri : "");
     public Uri? ModPage => _record.PackageId == BuiltinMods.IndicatorId ? null :
         ModioPage.Parse(Archive.Package?.Manifest.ModioUrl) ?? ModioPage.Parse(_record.ModioUrl) ??
@@ -77,15 +77,15 @@ public sealed class ModItemViewModel : ObservableObject
     public string UpdateActionText => _error.Length > 0 ? "Retry" : IsUnavailable ? "Download" : "Update";
     public string UpdateActionLabel => $"{UpdateActionText} {Name}";
     public string UpdateStatus => IsBusy ? _busyText : Source is null ? (IsUnavailable ? "ZIP unavailable" : "") :
-        _record.Latest is null ? "Not checked" : _record.Latest.FileId == Source.FileId ? "Up to date" : "Older release";
+        _record.Latest is null ? "Not checked" : _record.Latest.FileId == Source.FileId ? "Up to date" : "Newer copy";
     public string UpdateDetail => _error.Length > 0 ? _error : HasUpdate
         ? $"Version {_record.Latest!.Version} is available on mod.io." : _record.Latest is { } latest && Source is { } source && latest.FileId != source.FileId
-            ? "mod.io's active release is older than your copy. It will not be installed automatically."
-            : IsUnavailable ? "Download the live mod.io release again." : Source is null ? "This local ZIP is not connected to mod.io update checks."
+            ? "Your saved copy is newer than the version currently offered on mod.io. SnowPatcher will keep your copy."
+            : IsUnavailable ? "Select Download to get a fresh copy from mod.io." : Source is null ? "This mod was added from a ZIP. To update it, add the new ZIP."
                 : $"Last checked {LastCheckedAt?.ToLocalTime():g}. Game compatibility is checked separately.";
     public bool NeedsRetry => _error.Length > 0;
     public string CheckStatus => IsEnabled ? _checkStatus : "Disabled";
-    public string CheckDetail => IsEnabled ? _checkDetail : "Disabled mods are excluded from compatibility checks.";
+    public string CheckDetail => IsEnabled ? _checkDetail : "Turn this mod on to check whether it works with your game.";
     public string CheckLabel => $"Compatibility for {Name}: {CheckStatus}";
 
     public void SetCompatibilityState(string status, string detail)

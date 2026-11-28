@@ -5,6 +5,7 @@ namespace SnowPatcher.App.ViewModels;
 
 public sealed partial class MainWindowViewModel
 {
+    private const string TranslationWarning = "Some translated labels couldn't be added. Select a result under Compatibility for details.";
     private string? _attemptedQueuedSelection;
 
     private void SaveSelection(IEnumerable<LibraryMod> mods)
@@ -88,10 +89,15 @@ public sealed partial class MainWindowViewModel
 
     private string SelectionSummary(PatchCheckResult check)
     {
+        if (check.NeedsRecovery && check.BlockReason is { } recovery)
+        {
+            return recovery;
+        }
+
         var report = check.Report;
         if (report.Mods.FirstOrDefault(m => m.HasBlockingIssues) is { } blocked)
         {
-            return $"{blocked.Name} - {blocked.Issues.First(i => i.IsBlocking).Message} Click the check result for details.";
+            return $"SnowPatcher can't apply {blocked.Name}. Select its result under Compatibility to see why.";
         }
 
         if (check.BlockReason is { } reason)
@@ -103,19 +109,21 @@ public sealed partial class MainWindowViewModel
         {
             if (!HasQueuedSelection())
             {
-                return "Selection not applied. Change an enabled mod to apply this selection to this folder.";
+                return _library.SelectionTrackingInitialized && _library.QueuedSelection is null
+                    ? "Auto-apply is paused for backup restore. Turn a mod on or off to apply mods again."
+                    : "Your current mod choices haven't been applied to this copy of SnowRunner. Turn a mod on or off to apply them here.";
             }
 
             if (IsGameRunning)
             {
-                return "Pending - applies when SnowRunner closes.";
+                return "Mods will be applied when you close SnowRunner.";
             }
 
             return _library.QueuedSelection == _attemptedQueuedSelection
-                ? "Changes not applied. Use Check mods to try again." : "Pending - applying automatically.";
+                ? "Couldn't apply the mods. Select Check mods to try again." : "Mods are ready to apply automatically.";
         }
 
-        return report.HasWarnings ? "Mods applied. Some translations were skipped. Click a check result for details."
+        return report.HasWarnings ? "Mods applied. " + TranslationWarning
             : report.Mods.Length > 0 ? "Mods applied." : "";
     }
 }

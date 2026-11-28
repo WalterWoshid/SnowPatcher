@@ -11,7 +11,7 @@ public sealed partial class MainWindowViewModel
 
         if (!_libraryReady)
         {
-            SetStatus("The mod library is not ready.");
+            SetStatus("Your saved mod list isn't ready yet. Try adding the mod again in a moment.");
             return;
         }
         var selectedPaths = paths.ToArray();
@@ -44,7 +44,7 @@ public sealed partial class MainWindowViewModel
                     NoticeApplicationRequirement(error);
                     if (error is not SnowPatcher.Core.SnowPatcherUpdateRequiredException)
                     {
-                        failures.Add($"{Path.GetFileName(path)}: {error.Message}");
+                        failures.Add($"Couldn't add {Path.GetFileName(path)}. {error.Message}");
                     }
                 }
             }
@@ -54,7 +54,7 @@ public sealed partial class MainWindowViewModel
                 ? string.Join(Environment.NewLine, failures)
                 : added > 0 || HasModInstallRequest
                     ? ""
-                    : "Those ZIPs are already in the list.");
+                    : "Those mods are already in your list.");
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
         finally { _archiveImportLock.Release(); RefreshCompatibilityActions(); RequestApplicationUpdateDialog(); }
@@ -69,7 +69,7 @@ public sealed partial class MainWindowViewModel
 
         if (!_libraryReady)
         {
-            throw new IOException("The mod library is not ready.");
+            throw new IOException("Your saved mod list isn't ready yet. Try adding the mod again in a moment.");
         }
 
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _archiveImportCancellation.Token);
@@ -83,7 +83,7 @@ public sealed partial class MainWindowViewModel
             {
                 existing.SetChecked(release);
                 SaveLibrary();
-                SetStatus("That mod is already in the list.");
+                SetStatus("That mod is already in your list.");
                 return;
             }
             var download = await _library.DownloadAsync(_modio, release, progress, token);

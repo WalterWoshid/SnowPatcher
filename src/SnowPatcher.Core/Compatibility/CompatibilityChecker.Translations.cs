@@ -33,7 +33,7 @@ public static partial class CompatibilityChecker
                 catch (Exception error) when (error is CheckFailure { Code: "changed" or "missing" or "unsupported" or "conflict" } or JsonException or DecoderFallbackException)
                 {
                     var code = error is CheckFailure failure ? failure.Code : "unsupported";
-                    result.Issues.Add(new CompatibilityIssue(code, "Optional translation skipped. " + error.Message,
+                    result.Issues.Add(new CompatibilityIssue(code, "This mod can still be applied. SnowPatcher couldn't add some optional translated labels. " + error.Message,
                         operation.Id, description, IsBlocking: false));
                 }
             }

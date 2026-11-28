@@ -25,7 +25,7 @@ try
     var overrideLabel = Package("update-label", "1.5.0", [Strings("english", english, before: "text // inside quotes", text: "Changed", key: "OTHER_WITH_COMMENT")]);
     var (merge, mergeGame) = Fixture("unrelated-syntax", unrelatedRows, unrelatedRows);
     var merged = await merge.CheckAsync(mergeGame, [legacy, extraLabels, overrideLabel]);
-    Require(merged.CanApply && merged.Report.Mods.All(m => m.Status == "Matches"), "Unrelated syntax must not block either language.");
+    Require(merged.CanApply && merged.Report.Mods.All(m => m.Status == "Compatible"), "Unrelated syntax must not block either language.");
     await merge.ApplyAsync(mergeGame, [legacy, extraLabels, overrideLabel]);
     const string appended = "\r\nEXTRA_LABEL\t\"Caption\"\r\nMOD_CAPTION\t\"Caption\"\r\n";
     Require(Read(mergeGame, czech) == unrelatedRows + appended, "Two mods must merge into the same Czech file.");
@@ -67,7 +67,7 @@ try
 
     var (failedTranslation, failedGame) = Fixture("unsupported", unsupported);
     var skipped = await failedTranslation.CheckAsync(failedGame, [legacy]);
-    Require(skipped.CanApply && skipped.Report.Mods[0].Status == "Translation skipped" &&
+    Require(skipped.CanApply && skipped.Report.Mods[0].Status == "Text warning" &&
         skipped.Report.Mods[0].Detail.Contains(warning, StringComparison.Ordinal), "Legacy Czech syntax should warn and allow apply.");
     var applied = await failedTranslation.ApplyAsync(failedGame, [legacy]);
     Require(applied.Changed && Read(failedGame, english).Contains("MOD_CAPTION", StringComparison.Ordinal) &&
@@ -79,19 +79,19 @@ try
 
     var (clean, cleanGame) = Fixture("clean", original);
     var available = await clean.CheckAsync(cleanGame, [legacy]);
-    Require(available.CanApply && available.Report.Mods[0].Status == "Matches", "A supported Czech file should pass normally.");
+    Require(available.CanApply && available.Report.Mods[0].Status == "Compatible", "A supported Czech file should pass normally.");
     await clean.ApplyAsync(cleanGame, [legacy]);
     Require(Read(cleanGame, czech).Contains("MOD_CAPTION", StringComparison.Ordinal), "A supported translation must be installed.");
 
     var explicitOptional = Package("new-mod", "1.5.0", [Strings("english", english), Strings("czech", czech, optional: true)]);
     var (optIn, optInGame) = Fixture("opt-in", unsupported);
-    Require((await optIn.CheckAsync(optInGame, [explicitOptional])).Report.Mods[0].Status == "Translation skipped",
+    Require((await optIn.CheckAsync(optInGame, [explicitOptional])).Report.Mods[0].Status == "Text warning",
         "A package using the explicit flag should warn.");
 
     var strict = Package("strict", "1.5.0", [Strings("english", english), Strings("czech", czech)]);
     var (required, requiredGame) = Fixture("required", unsupported);
     var blocked = await required.CheckAsync(requiredGame, [strict]);
-    Require(!blocked.CanApply && blocked.Report.Mods[0].Status == "Needs review", "A failed required edit must still block.");
+    Require(!blocked.CanApply && blocked.Report.Mods[0].Status == "Can't apply", "A failed required edit must still block.");
     try
     {
         await required.ApplyAsync(requiredGame, [strict]);
@@ -105,7 +105,7 @@ try
     var (conflict, conflictGame) = Fixture("conflict", original);
     var requiredCzech = Package("required-czech", "1.5.0", [Strings("czech", czech, text: "Required Czech")]);
     var overlap = await conflict.CheckAsync(conflictGame, [legacy, requiredCzech]);
-    Require(overlap.CanApply && overlap.Report.Mods[0].Status == "Translation skipped", "A required translation must take priority on the same key.");
+    Require(overlap.CanApply && overlap.Report.Mods[0].Status == "Text warning", "A required translation must take priority on the same key.");
     await conflict.ApplyAsync(conflictGame, [legacy, requiredCzech]);
     Require(Read(conflictGame, czech).Contains("Required Czech", StringComparison.Ordinal), "The required translation was overwritten.");
 

@@ -31,7 +31,7 @@ public sealed partial class PatchInstaller
         var needsRecovery = store.ReadJournal() is not null;
         if (needsRecovery)
         {
-            reason = "An interrupted apply needs recovery. Close SnowRunner and click Recover.";
+            reason = "SnowPatcher was interrupted while applying mods. Close SnowRunner, then select Recover to fix the game files.";
             var recoveryReport = new CompatibilityReport(DateTimeOffset.UtcNow, Path.GetFullPath(installation.RootDirectory), installationState?.BuildId ?? inspection.BuildId, inspection.State, [], [], [], [], inputs.Select(i => new ModCompatibility(i.LibraryId, i.Archive.DisplayName, [new CompatibilityIssue("unsupported", reason)])).ToImmutableArray(), Store: inspection.Store);
             return new Prepared(new PatchCheckResult(recoveryReport, true, true, reason, NeedsRecovery: true), installationState, previous, baseline, [], []);
         }
@@ -88,7 +88,7 @@ public sealed partial class PatchInstaller
                 }
                 catch (Exception error) when (error is IOException or InvalidDataException)
                 {
-                    reason = "Game files changed outside SnowPatcher. The saved starting files and backups were kept. " + (translationConflict ?? error.Message);
+                    reason = "SnowPatcher couldn't verify your current game files, so it stopped before applying mods. Your backups are still available. " + (translationConflict ?? error.Message);
                     foreach (var file in previous.Files)
                     {
                         baseline[file.Path] = store.Blob(file.BaselineHash);
@@ -135,7 +135,7 @@ public sealed partial class PatchInstaller
             (previous is null ? mods.Length > 0 : !matchesSelection || previous.Mods.Zip(mods).Any(pair => !pair.First.Operations.SequenceEqual(pair.Second.Operations)));
         if (report.HasBlockingIssues)
         {
-            reason ??= "Resolve the compatibility issues before applying mods.";
+            reason ??= CompatibilityBlockMessage;
         }
 
         var gameChanged = previous is not null && (previous.BuildId != installationState?.BuildId || previous.DepotFingerprint != installationState?.Fingerprint ||

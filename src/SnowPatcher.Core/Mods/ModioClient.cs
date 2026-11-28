@@ -86,7 +86,7 @@ public sealed partial class ModioClient
             .Where(p => p.GetProperty("platform").GetString() == "windows").ToArray();
         if (live.Length != 1 || !live[0].TryGetProperty("modfile_live", out var liveId) || liveId.GetInt64() <= 0)
         {
-            throw new InvalidDataException("This mod has no live Windows download.");
+            throw new InvalidDataException("This mod doesn't currently offer a Windows download on mod.io.");
         }
 
         using var file = await GetJsonAsync($"/games/306/mods/{modId}/files/{liveId.GetInt64()}", cancellationToken);
@@ -95,7 +95,7 @@ public sealed partial class ModioClient
             !item.GetProperty("platforms").EnumerateArray().Any(p => p.GetProperty("platform").GetString() == "windows" &&
                 p.GetProperty("status").GetInt32() == 1))
         {
-            throw new InvalidDataException("The Windows file has not been approved.");
+            throw new InvalidDataException("The Windows download is waiting for approval on mod.io. Try again later.");
         }
 
         if (item.GetProperty("virus_positive").GetInt32() != 0)
@@ -207,7 +207,7 @@ public sealed partial class ModioClient
             if (total != release.Size || !Convert.ToHexStringLower(md5.GetHashAndReset()).Equals(release.Source.Md5, StringComparison.OrdinalIgnoreCase) ||
                 (release.Sha256 is not null && !hash.Equals(release.Sha256, StringComparison.OrdinalIgnoreCase)))
             {
-                throw new InvalidDataException("The download failed its checksum check. The current mod was kept.");
+                throw new InvalidDataException("The file failed verification. Try downloading the mod again. Your current copy was kept. Checksum mismatch.");
             }
 
             await output.FlushAsync(token).ConfigureAwait(false);
@@ -266,7 +266,7 @@ public sealed partial class ModioClient
     {
         if (!IsConfigured)
         {
-            throw new IOException("mod.io is not configured in this build of SnowPatcher.");
+            throw new IOException("This copy of SnowPatcher can't download from mod.io. Add a local ZIP or use the public release. Missing mod.io configuration.");
         }
 
         if (IsRateLimited)
@@ -304,7 +304,7 @@ public sealed partial class ModioClient
             HttpStatusCode.Unauthorized => "SnowPatcher's mod.io key was rejected. This build needs a new key.",
             HttpStatusCode.Forbidden => "mod.io denied access to this mod.",
             HttpStatusCode.NotFound => "This mod or download is no longer available.",
-            HttpStatusCode.TooManyRequests => "mod.io is rate limiting requests. Try again later.",
+            HttpStatusCode.TooManyRequests => "mod.io is receiving too many requests. Try again in a few minutes.",
             _ => "mod.io is unavailable. Try again later."
         });
     }

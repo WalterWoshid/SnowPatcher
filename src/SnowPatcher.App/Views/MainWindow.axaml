@@ -51,7 +51,7 @@
             <TextBlock Text="Status" />
             <TextBlock Grid.Column="1" Text="Mod" />
             <TextBlock Grid.Column="2" Text="Version" />
-            <TextBlock Grid.Column="3" Text="Check" />
+            <TextBlock Grid.Column="3" Text="Compatibility" />
             <TextBlock Grid.Column="4" Text="Updates" />
           </Grid>
         </Border>
@@ -127,7 +127,7 @@
                     <Button Grid.Column="3" Background="Transparent" BorderThickness="0" MinWidth="0" Padding="0"
                             HorizontalAlignment="Left" VerticalAlignment="Center" ToolTip.Tip="{Binding CheckDetail}"
                             AutomationProperties.Name="{Binding CheckLabel}" Click="OnCompatibilityDetails">
-                      <TextBlock Text="{Binding CheckStatus}" TextDecorations="Underline" />
+                        <TextBlock Text="{Binding CheckStatus}" TextDecorations="Underline" TextTrimming="CharacterEllipsis" />
                     </Button>
                     <Grid Grid.Column="4" ToolTip.Tip="{Binding UpdateDetail}">
                       <Button Content="{Binding UpdateActionText}" IsVisible="{Binding HasUpdateAction}"

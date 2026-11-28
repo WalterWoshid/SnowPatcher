@@ -16,7 +16,7 @@ public sealed partial class MainWindowViewModel
         var installation = GameInstallationLocator.Resolve(path);
         if (!installation.HasInitialPak && !_patchInstaller.HasManagedState(installation))
         {
-            SetStatus("That folder does not contain SnowRunner's initial.pak. Choose the SnowRunner installation folder.");
+            SetStatus("SnowPatcher couldn't find the game files in that folder. Choose the folder where SnowRunner is installed. Missing file: initial.pak.");
             return;
         }
 
@@ -45,7 +45,7 @@ public sealed partial class MainWindowViewModel
 
             if (installation is null)
             {
-                SetStatus("SnowRunner wasn't found. Use Browse to select its folder.");
+                SetStatus("SnowPatcher couldn't find SnowRunner. Select Browse to choose where it's installed.");
             }
             else
             {
@@ -56,7 +56,7 @@ public sealed partial class MainWindowViewModel
         {
             if (_folderSelectionVersion == selectionVersion)
             {
-                SetStatus("Couldn't locate SnowRunner. Use Browse to select its folder.");
+                SetStatus("SnowPatcher couldn't look up your SnowRunner installation. Select Browse to choose its folder.");
             }
         }
         finally
@@ -88,7 +88,7 @@ public sealed partial class MainWindowViewModel
         _gameFolder = installation.RootDirectory;
         try
         { _preferences?.RememberGameFolder(_gameFolder); }
-        catch (Exception error) when (IsLibraryError(error)) { SetStatus("Could not remember the game folder. " + error.Message); }
+        catch (Exception error) when (IsLibraryError(error)) { SetStatus("Couldn't save the game folder for next time. " + error.Message); }
         RaisePropertyChanged(nameof(GameFolder));
         RaisePropertyChanged(nameof(HasInstallationDetails));
         Inspection = null;
@@ -136,7 +136,7 @@ public sealed partial class MainWindowViewModel
                     }
                     catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException or FormatException)
                     {
-                        SetStatus($"Could not save a backup: {error.Message}");
+                        SetStatus($"Couldn't back up your game files. {error.Message}");
                     }
                     finally
                     {

@@ -223,7 +223,7 @@ public partial class MainWindow : Window
 
             if (versions.Count == 0)
             {
-                ViewModel.SetStatus("No previous ZIPs are available.");
+                ViewModel.SetStatus("There are no older versions saved for this mod.");
                 return;
             }
             var items = versions.Select(archive =>
@@ -279,7 +279,7 @@ public partial class MainWindow : Window
             var backups = await ViewModel.GetBackupsAsync();
             if (backups.Count == 0)
             {
-                ViewModel.SetStatus("No backups are available for this game build.");
+                ViewModel.SetStatus("There are no backups for your installed version of SnowRunner.");
                 return;
             }
             var installation = new GameInstallation(ViewModel.GameFolder);
@@ -290,7 +290,7 @@ public partial class MainWindow : Window
                 await ViewModel.SelectGameFolderAsync(installation.RootDirectory);
                 if (ViewModel.Inspection?.State != FileVerificationState.UnableToVerify)
                 {
-                    ViewModel.SetStatus(result.Changed ? "Backup restored." : "The archive already matches this backup.");
+                    ViewModel.SetStatus(result.Changed ? "Backup restored." : "Your game files already match this backup.");
                 }
             }
         }

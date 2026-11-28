@@ -11,6 +11,7 @@ public sealed record PatchCheckResult(CompatibilityReport Report, bool CanApply,
 public sealed record PatchApplyResult(bool Changed, int FileCount, string BackupDirectory, bool Recovered = false, bool HasWarnings = false);
 public sealed partial class PatchInstaller
 {
+    private const string CompatibilityBlockMessage = "One or more mods can't be applied. Select a result under Compatibility to see why.";
     private readonly string _root;
     private readonly BackupStore _backups;
     public PatchInstaller(string? storageRoot = null)
@@ -97,7 +98,7 @@ public sealed partial class PatchInstaller
                     return new PatchApplyResult(false, 0, store.DirectoryPath, HasWarnings: prepared.Check.Report.HasWarnings);
                 }
 
-                throw new InvalidOperationException(prepared.Check.BlockReason ?? "Resolve the compatibility issues before applying mods.");
+                throw new InvalidOperationException(prepared.Check.BlockReason ?? CompatibilityBlockMessage);
             }
 
             var installationState = prepared.Installation!;
@@ -189,10 +190,10 @@ public sealed partial class PatchInstaller
                 }
                 catch (Exception recoveryError)
                 {
-                    throw new IOException($"Apply stopped. Recovery needs attention; keep the backups at {store.DirectoryPath}.", new AggregateException(error, recoveryError));
+                    throw new IOException($"SnowPatcher couldn't finish applying mods or restore the previous game files. Keep the backups at {store.DirectoryPath}. Select Recover when the game is closed.", new AggregateException(error, recoveryError));
                 }
 
-                throw new IOException("Apply failed. The previous game files were restored.", error);
+                throw new IOException("SnowPatcher couldn't apply the mods. Your previous game files were restored.", error);
             }
             finally
             {

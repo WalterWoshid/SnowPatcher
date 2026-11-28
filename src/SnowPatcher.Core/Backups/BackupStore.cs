@@ -27,7 +27,7 @@ public sealed class BackupStore
         var state = GameInstallState.Read(installation);
         if (state.BuildId != expectedBuild)
         {
-            throw new IOException("The installed build changed. Select the game folder again.");
+            throw new IOException("SnowRunner changed while SnowPatcher was getting it ready. Select the game folder again.");
         }
 
         return await CreateSnapshotAsync(installation, state, "Initial backup", cancellationToken).ConfigureAwait(false);
@@ -74,7 +74,7 @@ public sealed class BackupStore
         var backup = await ReadRecordAsync(directory, cancellationToken).ConfigureAwait(false);
         if (backup is null || !SameContent(backup, selected) || !Matches(backup, installation, state))
         {
-            throw new InvalidDataException("This backup does not match the current game installation and build.");
+            throw new InvalidDataException("This backup was made for a different copy or version of SnowRunner. Choose a backup for the game you have installed.");
         }
 
         var backupPath = Path.Combine(directory, "initial.pak");
@@ -122,7 +122,7 @@ public sealed class BackupStore
             replaced = true;
             if (!await HasExpectedContentAsync(target, backup, CancellationToken.None).ConfigureAwait(false))
             {
-                throw new IOException("The restored file failed its integrity check.");
+                throw new IOException("The restored file didn't match the backup. Integrity check failed.");
             }
 
             state.EnsureUnchanged(installation);

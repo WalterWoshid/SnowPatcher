@@ -54,7 +54,7 @@ public static partial class CompatibilityChecker
                 result.Package = archive.Package;
                 if (result.Package is null)
                 {
-                    result.Add("manual", "This ZIP has no snowpatcher.json. Its changes cannot be checked or combined until the mod is packaged for SnowPatcher.");
+                    result.Add("manual", "This ZIP isn't set up for SnowPatcher. If the author offers a SnowPatcher version, add that ZIP. Missing file: snowpatcher.json.");
                 }
             }
             catch (Exception error) when (Recoverable(error))
@@ -69,7 +69,7 @@ public static partial class CompatibilityChecker
         {
             foreach (var result in group)
             {
-                result.Add("conflict", $"More than one enabled package uses the mod ID {group.Key}. Disable the extra version.");
+                result.Add("conflict", $"More than one copy of this mod is turned on. Turn off the extra copy. Mod ID: {group.Key}.");
             }
         }
 
@@ -82,11 +82,13 @@ public static partial class CompatibilityChecker
             {
                 if (!byId.TryGetValue(dependency.Id, out var required))
                 {
-                    result.Add("dependency", $"Enable dependency {dependency.Id} ({dependency.MinVersion} or newer).");
+                    result.Add("dependency", $"This mod needs {dependency.Id} version {dependency.MinVersion} or newer. Add it if needed, then turn it on.");
                 }
                 else if (PackageManifestReader.CompareVersions(required.Package!.Manifest.Version, dependency.MinVersion) < 0 || (dependency.MaxVersionExclusive is { } max && PackageManifestReader.CompareVersions(required.Package.Manifest.Version, max) >= 0))
                 {
-                    result.Add("dependency", $"{required.Name} has an unsupported version for this mod's dependency range.");
+                    var range = dependency.MaxVersionExclusive is { } maximum
+                        ? $"{dependency.MinVersion} or newer, below {maximum}" : $"{dependency.MinVersion} or newer";
+                    result.Add("dependency", $"This mod needs {required.Name} {range}. Your version is {required.Package!.Manifest.Version}.");
                 }
             }
 

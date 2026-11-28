@@ -69,7 +69,7 @@ public partial class ApplicationUpdateWindow : Window
         var error = _main.ApplicationUpdateError;
         var feedback = error.Length > 0 ? error : _busy ? "" : _main.IsCheckingApplicationUpdate ? "Checking for updates..."
             : _main.HasSuitableApplicationUpdate ? "" : installing
-                ? "No compatible update is available yet. Check again later."
+                ? "The SnowPatcher version this mod needs isn't available for this computer yet. Check again later."
                 : "SnowPatcher is up to date.";
         FeedbackText.Text = feedback;
         FeedbackText.IsVisible = feedback.Length > 0;

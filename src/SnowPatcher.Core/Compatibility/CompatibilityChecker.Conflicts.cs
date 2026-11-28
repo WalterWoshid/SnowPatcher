@@ -145,8 +145,8 @@ public static partial class CompatibilityChecker
 
         var specific = a.Kind is "whole" or "read" ? b : a;
         var detail = ResourceView.Describe(specific.Target) + (specific.Function.Length > 0 ? " / " + specific.Function : specific.Path.Length == 0 ? "" : " / " + string.Join("/", specific.Path));
-        a.Mod.Add("conflict", $"Changes overlap with {b.Mod.Name} ({b.Operation}).", a.Operation, detail, b.Mod.Id);
-        b.Mod.Add("conflict", $"Changes overlap with {a.Mod.Name} ({a.Operation}).", b.Operation, detail, a.Mod.Id);
+        a.Mod.Add("conflict", $"This mod conflicts with {b.Mod.Name}. Turn off one of the mods. Conflicting operation: {b.Operation}.", a.Operation, detail, b.Mod.Id);
+        b.Mod.Add("conflict", $"This mod conflicts with {a.Mod.Name}. Turn off one of the mods. Conflicting operation: {a.Operation}.", b.Operation, detail, a.Mod.Id);
     }
 
     private static bool Prefix(string[] parent, string[] child) => parent.Length < child.Length && parent.SequenceEqual(child.Take(parent.Length));
