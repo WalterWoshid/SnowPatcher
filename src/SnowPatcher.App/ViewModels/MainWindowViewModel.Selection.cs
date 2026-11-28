@@ -89,9 +89,9 @@ public sealed partial class MainWindowViewModel
 
     private string SelectionSummary(PatchCheckResult check)
     {
-        if (check.NeedsRecovery && check.BlockReason is { } recovery)
+        if ((check.NeedsRecovery || check.InstallationBlocked) && check.BlockReason is { } installationIssue)
         {
-            return recovery;
+            return installationIssue;
         }
 
         var report = check.Report;
