@@ -40,9 +40,8 @@ public sealed partial class MainWindowViewModel
         try
         {
             var installation = new GameInstallation(GameFolder);
-            var result = await RunGameOperationAsync(() => Task.Run(() => _backupStore.RestoreAsync(installation, backup)));
-            ClearQueuedSelection();
-            return result;
+            StopTrackingSelection();
+            return await RunGameOperationAsync(() => Task.Run(() => _backupStore.RestoreAsync(installation, backup)));
         }
         finally
         {

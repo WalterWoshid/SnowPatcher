@@ -23,21 +23,16 @@ internal static class AutomaticSelectionChecks
         }
 
         var original = File.ReadAllBytes(game.InitialPakPath);
-        await using (var window = CreateWindow())
-        {
-            await window.InitializeLibraryAsync();
-            await window.SelectGameFolderAsync(game.RootDirectory);
-            await window.CheckCompatibilityAsync();
-            await window.ApplyQueuedSelectionAsync();
-            Require(File.ReadAllBytes(game.InitialPakPath).SequenceEqual(original), "An older library's selection was applied without a new user action.");
-        }
-
         using var runningGame = StartGameProcess(game);
         try
         {
             await using var window = CreateWindow();
             await window.InitializeLibraryAsync();
             await window.SelectGameFolderAsync(game.RootDirectory);
+            await window.CheckCompatibilityAsync();
+            await window.ApplyQueuedSelectionAsync();
+            Require(window.StatusText == "Pending - applies when SnowRunner closes.",
+                "Mods already enabled in a 1.6.0 library must be picked up on upgrade.");
             await window.AddArchivesAsync([second.Archive.SourcePath]);
             await window.CheckCompatibilityAsync();
             await window.ApplyQueuedSelectionAsync();
@@ -70,15 +65,33 @@ internal static class AutomaticSelectionChecks
             Require(Contains(game, "MOD_CAPTION") && Contains(game, "EXTRA_LABEL") && window.StatusText == "Mods applied.",
                 "The closed game did not receive the queued selection after SnowPatcher restarted.");
 
-            window.AutomaticActionsPaused = true;
+            var beforeGameRepair = File.ReadAllBytes(game.InitialPakPath);
+            File.WriteAllBytes(game.InitialPakPath, original);
+            await window.CheckCompatibilityAsync();
+            await window.ApplyQueuedSelectionAsync();
+            Require(File.ReadAllBytes(game.InitialPakPath).SequenceEqual(beforeGameRepair),
+                "The active selection must be reapplied after the launcher restores original game files.");
+
+            window.AutomaticUpdatesPaused = true;
             window.Mods.Single(m => m.ToRecord().PackageId == first.Archive.Package!.Manifest.Id).IsEnabled = false;
             await window.CheckCompatibilityAsync();
             await window.ApplyQueuedSelectionAsync();
-            Require(Contains(game, "MOD_CAPTION") && window.StatusText == "Pending - automatic actions are paused.",
-                "Paused automatic actions must defer a toggle.");
-            window.AutomaticActionsPaused = false;
+            Require(!Contains(game, "MOD_CAPTION") && Contains(game, "EXTRA_LABEL"),
+                "Disabling a mod must apply even when automatic downloads are paused.");
+
+            var originalHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(original));
+            var backup = (await window.GetBackupsAsync()).First(b => b.Sha256 == originalHash);
+            await window.RestoreBackupAsync(backup);
+        }
+
+        await using (var window = CreateWindow())
+        {
+            await window.InitializeLibraryAsync();
+            await window.SelectGameFolderAsync(game.RootDirectory);
+            await window.CheckCompatibilityAsync();
             await window.ApplyQueuedSelectionAsync();
-            Require(!Contains(game, "MOD_CAPTION") && Contains(game, "EXTRA_LABEL"), "Disabling a mod did not recompose the active selection.");
+            Require(File.ReadAllBytes(game.InitialPakPath).SequenceEqual(original),
+                "Opening SnowPatcher must preserve an explicitly restored backup.");
 
             var beforeConflict = File.ReadAllBytes(game.InitialPakPath);
             window.Mods.Single(m => m.ToRecord().PackageId == first.Archive.Package!.Manifest.Id).IsEnabled = true;

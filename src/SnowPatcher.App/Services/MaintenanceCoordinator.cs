@@ -1,6 +1,5 @@
 using SnowPatcher.App.ViewModels;
 using SnowPatcher.Core;
-using SnowPatcher.Core.Settings;
 using SnowPatcher.Core.Steam;
 
 namespace SnowPatcher.App.Services;
@@ -11,9 +10,8 @@ public sealed class MaintenanceCoordinator(MainWindowViewModel main)
     private DateTimeOffset _lastUpdateCheck = DateTimeOffset.UtcNow;
     private bool _firstCheck = true;
     private bool _running;
-    private string? _shownGameAttention;
 
-    public async Task<MaintenanceResult> RunAsync(bool canRestartApplication, bool paused = false, bool checkUpdatesNow = false)
+    public async Task<MaintenanceResult> RunAsync(bool canRestartApplication)
     {
         if (_running || !main.IsReadyForMaintenance)
         {
@@ -21,7 +19,7 @@ public sealed class MaintenanceCoordinator(MainWindowViewModel main)
         }
 
         _running = true;
-        bool Paused() => paused || main.AutomaticActionsPaused;
+        bool Paused() => main.AutomaticUpdatesPaused;
         var notices = new List<UserNotice>();
         try
         {
@@ -33,15 +31,13 @@ public sealed class MaintenanceCoordinator(MainWindowViewModel main)
                 catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException)
                 {
                     // The launcher may be replacing files. A later tick checks the committed installation.
+                    _gameKey = "";
                     return new MaintenanceResult([]);
                 }
 
-                if (_gameKey is null || _gameKey != snapshot.Key)
+                if (_gameKey is not null && _gameKey != snapshot.Key)
                 {
-                    if (_gameKey is not null)
-                    {
-                        await main.SelectGameFolderAsync(main.GameFolder);
-                    }
+                    await main.SelectGameFolderAsync(main.GameFolder);
                     await main.CheckCompatibilityAsync();
                 }
                 _gameKey = snapshot.Key;
@@ -52,7 +48,7 @@ public sealed class MaintenanceCoordinator(MainWindowViewModel main)
                 return new MaintenanceResult([]);
             }
 
-            var due = checkUpdatesNow || DateTimeOffset.UtcNow - _lastUpdateCheck >= TimeSpan.FromMinutes(30);
+            var due = DateTimeOffset.UtcNow - _lastUpdateCheck >= TimeSpan.FromMinutes(30);
             var automaticUpdateDue = due || _firstCheck;
             _firstCheck = false;
             var preferences = main.CurrentPreferences;
@@ -60,7 +56,7 @@ public sealed class MaintenanceCoordinator(MainWindowViewModel main)
             {
                 _lastUpdateCheck = DateTimeOffset.UtcNow;
                 await Task.WhenAll(preferences.CheckApplicationUpdates ? main.CheckApplicationUpdatesAsync() : Task.CompletedTask,
-                    preferences.CheckModUpdates ? main.CheckUpdatesAsync(force: checkUpdatesNow) : Task.CompletedTask);
+                    preferences.CheckModUpdates ? main.CheckUpdatesAsync() : Task.CompletedTask);
             }
             preferences = main.CurrentPreferences;
 
@@ -90,42 +86,6 @@ public sealed class MaintenanceCoordinator(MainWindowViewModel main)
                 }
             }
 
-            var showApplication = false;
-            preferences = main.CurrentPreferences;
-            if (main.GameNeedsReapply)
-            {
-                var key = "reapply:" + main.Inspection?.BuildId + ":" + SelectionKey();
-                if (!Paused() && preferences.GameUpdates == GameUpdateBehavior.ReapplyMods && main.MatchesAppliedSelection &&
-                    main.IsReadyForMaintenance && !main.IsGameRunning && !main.NeedsManualRecovery && main.AutomaticBlockReason is null)
-                {
-                    if (await main.ReapplyModsAutomaticallyAsync())
-                    {
-                        var count = main.Mods.Count(m => m.IsEnabled);
-                        notices.Add(new UserNotice(key + ":done", "Mods reapplied", $"Reapplied {count} {(count == 1 ? "mod" : "mods")} after the SnowRunner update.", false));
-                    }
-                    else
-                    {
-                        notices.Add(new UserNotice(key + ":failed", "Mods need attention", main.StatusText, true));
-                    }
-                }
-                else if (preferences.GameUpdates != GameUpdateBehavior.ReapplyMods || main.AutomaticBlockReason is not null ||
-                    !main.MatchesAppliedSelection || main.NeedsManualRecovery)
-                {
-                    var detail = main.NeedsManualRecovery ? "Open SnowPatcher to recover an interrupted change." : main.AutomaticBlockReason ??
-                        (!main.MatchesAppliedSelection ? "Review your changed mod selection in SnowPatcher before applying it." : "SnowRunner changed. Open SnowPatcher to reapply your mods.");
-                    notices.Add(new UserNotice(key + ":" + detail, "Mods need reapplying", detail, true));
-                    showApplication = preferences.GameUpdates == GameUpdateBehavior.ShowApplication && _shownGameAttention != key;
-                    if (showApplication)
-                    {
-                        _shownGameAttention = key;
-                    }
-                }
-            }
-            else
-            {
-                _shownGameAttention = null;
-            }
-
             preferences = main.CurrentPreferences;
             if (main.HasApplicationUpdate && preferences.CheckApplicationUpdates)
             {
@@ -135,7 +95,7 @@ public sealed class MaintenanceCoordinator(MainWindowViewModel main)
                     var update = await main.PrepareApplicationUpdateAsync(restartInBackground: true);
                     if (update is not null)
                     {
-                        return new MaintenanceResult(notices, showApplication, update);
+                        return new MaintenanceResult(notices, update);
                     }
                     if (main.ApplicationUpdateError.Length > 0)
                     {
@@ -158,7 +118,7 @@ public sealed class MaintenanceCoordinator(MainWindowViewModel main)
                 notices.Add(new UserNotice("mod-updates:" + names, "Mod updates available", "Updates are available for " + names + ".", true));
             }
 
-            return new MaintenanceResult(notices, showApplication);
+            return new MaintenanceResult(notices);
         }
         catch (OperationCanceledException) when (main.IsClosing) { return new MaintenanceResult([]); }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException)

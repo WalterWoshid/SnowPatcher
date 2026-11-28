@@ -18,7 +18,7 @@
       </MenuItem>
       <MenuItem Header="_Options">
         <MenuItem Header="_Preferences..." Click="OnPreferences" />
-        <MenuItem Header="_Pause automatic actions" ToggleType="CheckBox" IsChecked="{Binding AutomaticActionsPaused, Mode=TwoWay}" />
+        <MenuItem Header="_Pause automatic updates" ToggleType="CheckBox" IsChecked="{Binding AutomaticUpdatesPaused, Mode=TwoWay}" />
       </MenuItem>
       <MenuItem Header="_Help">
         <MenuItem Header="Check for SnowPatcher _updates..." Click="OnApplicationUpdate" />
@@ -169,8 +169,8 @@
               IsEnabled="{Binding CanUpdateApplication}" HorizontalAlignment="Right"
               ToolTip.Tip="{Binding ApplicationUpdateDetail}" AutomationProperties.Name="{Binding ApplicationUpdateText}"
               Click="OnApplicationUpdate" />
-      <Button Grid.Column="3" x:Name="ApplyButton" Content="{Binding ApplyText}" IsEnabled="{Binding CanApply}"
-              ToolTip.Tip="{Binding ApplyDetail}" Click="OnApplyMods" />
+      <Button Grid.Column="3" Content="Recover" IsVisible="{Binding ShowRecovery}" IsEnabled="{Binding CanRecover}"
+              Click="OnRecover" />
     </Grid>
     </Grid>
   </DockPanel>

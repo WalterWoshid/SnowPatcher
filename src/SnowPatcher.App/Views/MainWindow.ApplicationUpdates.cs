@@ -64,7 +64,7 @@ public partial class MainWindow
         _maintenanceRunning = true;
         try
         {
-            var result = await _maintenance.RunAsync(IsInBackground, ViewModel.AutomaticActionsPaused);
+            var result = await _maintenance.RunAsync(IsInBackground);
             if (ViewModel.IsClosing)
             {
                 return;
@@ -73,15 +73,11 @@ public partial class MainWindow
             {
                 Session?.Notify(notice);
             }
-            if (result.ShowApplication)
-            {
-                Session?.Show();
-            }
             if (result.ApplicationUpdate is { } update)
             {
                 try
                 {
-                    if (!IsInBackground || OwnedWindows.Count > 0 || ViewModel.AutomaticActionsPaused ||
+                    if (!IsInBackground || OwnedWindows.Count > 0 || ViewModel.AutomaticUpdatesPaused ||
                         !ViewModel.CurrentPreferences.AutomaticallyUpdateApplication || ViewModel.IsGameRunning)
                     {
                         ViewModel.PostponeApplicationUpdate(update);

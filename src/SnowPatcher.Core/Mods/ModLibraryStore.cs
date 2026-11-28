@@ -13,6 +13,7 @@ public sealed partial class ModLibraryStore : IDisposable
     private FileStream? _lock;
     public bool BundledModsInitialized { get; private set; }
     public string? QueuedSelection { get; private set; }
+    public bool SelectionTrackingInitialized { get; private set; }
 
     public ModLibraryStore(string? root = null)
     {
@@ -55,6 +56,7 @@ public sealed partial class ModLibraryStore : IDisposable
 
             BundledModsInitialized = library.BundledModsInitialized;
             QueuedSelection = library.QueuedSelection;
+            SelectionTrackingInitialized = library.SelectionTrackingInitialized || QueuedSelection is not null;
             return library.Mods;
         }
         catch (JsonException)
@@ -64,12 +66,12 @@ public sealed partial class ModLibraryStore : IDisposable
     }
 
     public void Save(IEnumerable<LibraryMod> mods, bool initializeBundledMods = false)
-        => Save(mods, QueuedSelection, initializeBundledMods);
+        => Save(mods, QueuedSelection, SelectionTrackingInitialized, initializeBundledMods);
 
     public void SaveSelection(IEnumerable<LibraryMod> mods, string? queuedSelection)
-        => Save(mods, queuedSelection, initializeBundledMods: false);
+        => Save(mods, queuedSelection, selectionTrackingInitialized: true, initializeBundledMods: false);
 
-    private void Save(IEnumerable<LibraryMod> mods, string? queuedSelection, bool initializeBundledMods)
+    private void Save(IEnumerable<LibraryMod> mods, string? queuedSelection, bool selectionTrackingInitialized, bool initializeBundledMods)
     {
         if (_lock is null)
         {
@@ -84,13 +86,14 @@ public sealed partial class ModLibraryStore : IDisposable
             var initialized = BundledModsInitialized || initializeBundledMods;
             using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                JsonSerializer.Serialize(output, new LibraryFile(1, mods.ToArray(), initialized, queuedSelection), JsonOptions);
+                JsonSerializer.Serialize(output, new LibraryFile(1, mods.ToArray(), initialized, queuedSelection, selectionTrackingInitialized), JsonOptions);
                 output.Flush(true);
             }
 
             File.Move(temporary, path, overwrite: true);
             BundledModsInitialized = initialized;
             QueuedSelection = queuedSelection;
+            SelectionTrackingInitialized = selectionTrackingInitialized;
         }
         finally
         {
@@ -117,5 +120,6 @@ public sealed partial class ModLibraryStore : IDisposable
         }
     }
 
-    private sealed record LibraryFile(int FormatVersion, LibraryMod[] Mods, bool BundledModsInitialized = false, string? QueuedSelection = null);
+    private sealed record LibraryFile(int FormatVersion, LibraryMod[] Mods, bool BundledModsInitialized = false,
+        string? QueuedSelection = null, bool SelectionTrackingInitialized = false);
 }

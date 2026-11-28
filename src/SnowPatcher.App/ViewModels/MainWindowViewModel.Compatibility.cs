@@ -7,6 +7,12 @@ public sealed partial class MainWindowViewModel
 {
     public Task CheckCompatibilityAsync() => _automaticWork ? Task.CompletedTask : StartCompatibilityAsync(false);
 
+    public Task RetryCompatibilityAsync()
+    {
+        _attemptedQueuedSelection = null;
+        return CheckCompatibilityAsync();
+    }
+
     private void RequestCompatibilityCheck() => _ = StartCompatibilityAsync(true);
 
     private async Task StartCompatibilityAsync(bool debounce)
@@ -61,7 +67,11 @@ public sealed partial class MainWindowViewModel
                 return;
             }
 
-            BindUnassignedSelection();
+            if (!patchCheck.HasPendingChanges && patchCheck.BlockReason is null)
+            {
+                _attemptedQueuedSelection = null;
+            }
+            TrackCheckedSelection(patchCheck);
             _patchCheck = patchCheck;
             var report = patchCheck.Report;
             if (report.BuildId is { } build && (Inspection?.BuildId != build || Inspection.Store != report.Store))
@@ -112,9 +122,8 @@ public sealed partial class MainWindowViewModel
     {
         RaisePropertyChanged(nameof(CanCheckMods));
         RaisePropertyChanged(nameof(CheckModsText));
-        RaisePropertyChanged(nameof(CanApply));
-        RaisePropertyChanged(nameof(ApplyText));
-        RaisePropertyChanged(nameof(ApplyDetail));
+        RaisePropertyChanged(nameof(ShowRecovery));
+        RaisePropertyChanged(nameof(CanRecover));
         RaisePropertyChanged(nameof(CanUpdateApplication));
     }
 
@@ -128,7 +137,9 @@ public sealed partial class MainWindowViewModel
         RaisePropertyChanged(nameof(StatusText));
     }
 
-    public Task ApplyModsAsync() => IsClosing || _automaticWork ? Task.CompletedTask :
+    public Task RecoverAsync() => CanRecover ? ApplySelectionAsync() : Task.CompletedTask;
+
+    private Task ApplySelectionAsync() => IsClosing || _automaticWork ? Task.CompletedTask :
         _applyTask is { IsCompleted: false } ? _applyTask : _applyTask = ApplyCoreAsync();
 
     private async Task ApplyCoreAsync(bool automatic = false)
@@ -157,7 +168,7 @@ public sealed partial class MainWindowViewModel
         }
         catch (Exception error) when (IsLibraryError(error) || error is System.Text.Json.JsonException)
         {
-            message = error.Message;
+            message = error.Message + (ShowRecovery ? "" : " Use Check mods to try again.");
         }
         finally { _isApplying = false; RefreshApplyActions(); }
         await StartCompatibilityAsync(false);
@@ -168,10 +179,6 @@ public sealed partial class MainWindowViewModel
             catch (Exception error) when (IsLibraryError(error)) { message += " Could not clear the saved installation request. " + error.Message; }
         }
         SetStatus(message);
-        if (_patchCheck is { HasPendingChanges: false, BlockReason: null, Report.HasBlockingIssues: false })
-        {
-            ClearQueuedSelection();
-        }
     }
 
     private void RefreshApplyActions()

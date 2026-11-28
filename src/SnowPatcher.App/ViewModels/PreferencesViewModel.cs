@@ -22,17 +22,6 @@ public sealed class PreferencesViewModel : ObservableObject
     public bool AutomaticallyUpdateApplication { get => _draft.AutomaticallyUpdateApplication; set => Change(_draft with { AutomaticallyUpdateApplication = value }); }
     public bool CheckModUpdates { get => _draft.CheckModUpdates; set => Change((_draft with { CheckModUpdates = value }).Normalize()); }
     public bool AutomaticallyUpdateMods { get => _draft.AutomaticallyUpdateMods; set => Change(_draft with { AutomaticallyUpdateMods = value }); }
-    public int GameUpdateAction
-    {
-        get => (int)_draft.GameUpdates;
-        set
-        {
-            if (Enum.IsDefined((GameUpdateBehavior)value))
-            {
-                Change(_draft with { GameUpdates = (GameUpdateBehavior)value });
-            }
-        }
-    }
     public AppPreferences Result => _draft.Normalize();
 
     public void Reset() => Change(new AppPreferences { GameFolder = _draft.GameFolder });
@@ -46,7 +35,7 @@ public sealed class PreferencesViewModel : ObservableObject
 
         _draft = value;
         foreach (var name in new[] { nameof(StartWithSystem), nameof(StartMinimized), nameof(RunInBackground), nameof(NotifyAttention), nameof(NotifyCompleted),
-            nameof(CheckApplicationUpdates), nameof(AutomaticallyUpdateApplication), nameof(CheckModUpdates), nameof(AutomaticallyUpdateMods), nameof(GameUpdateAction) })
+            nameof(CheckApplicationUpdates), nameof(AutomaticallyUpdateApplication), nameof(CheckModUpdates), nameof(AutomaticallyUpdateMods) })
         {
             RaisePropertyChanged(name);
         }

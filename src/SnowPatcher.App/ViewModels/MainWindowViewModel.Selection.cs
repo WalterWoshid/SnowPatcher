@@ -9,14 +9,19 @@ public sealed partial class MainWindowViewModel
 
     private void SaveSelection(IEnumerable<LibraryMod> mods)
     {
-        var records = mods.ToArray();
         if (_pendingInstallationRunning)
         {
-            _library.Save(records);
+            _library.Save(mods);
             return;
         }
 
-        _library.SaveSelection(records, EnabledSelectionFingerprint(records, GameFolder));
+        TrackSelection(mods);
+    }
+
+    private void TrackSelection(IEnumerable<LibraryMod> records)
+    {
+        var selection = records.ToArray();
+        _library.SaveSelection(selection, EnabledSelectionFingerprint(selection, GameFolder));
         _attemptedQueuedSelection = null;
     }
 
@@ -26,32 +31,27 @@ public sealed partial class MainWindowViewModel
     private bool HasQueuedSelection() => _library.QueuedSelection is { } queued &&
         queued == EnabledSelectionFingerprint(Mods.Select(m => m.ToRecord()), GameFolder);
 
-    private void BindUnassignedSelection()
+    private void TrackCheckedSelection(PatchCheckResult check)
     {
-        if (_library.QueuedSelection is not { } queued)
+        if (check.Report.BuildId is null || check.NeedsRecovery || _pendingInstallationRunning)
         {
             return;
         }
+
         var records = Mods.Select(m => m.ToRecord()).ToArray();
-        // Imports can finish before the installation has been located.
-        if (queued == EnabledSelectionFingerprint(records, ""))
+        // Adopt the pre-auto-apply library once, or bind an import made before choosing a folder.
+        if (!_library.SelectionTrackingInitialized || _library.QueuedSelection == EnabledSelectionFingerprint(records, ""))
         {
-            _library.SaveSelection(records, EnabledSelectionFingerprint(records, GameFolder));
+            TrackSelection(records);
         }
     }
 
     public async Task ApplyQueuedSelectionAsync()
     {
-        if (!IsReadyForMaintenance || _patchCheck is not { } check ||
+        if (_patchCheck is not { HasPendingChanges: true } check || !IsReadyForMaintenance ||
             _applyTask is { IsCompleted: false } || _library.QueuedSelection == _attemptedQueuedSelection ||
             !HasQueuedSelection())
         {
-            return;
-        }
-
-        if (!check.HasPendingChanges && check.BlockReason is null && !check.Report.HasBlockingIssues)
-        {
-            ClearQueuedSelection();
             return;
         }
 
@@ -60,7 +60,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        if (AutomaticActionsPaused || IsGameRunning)
+        if (IsGameRunning)
         {
             SetCompatibilitySummary(SelectionSummary(check));
             return;
@@ -68,7 +68,7 @@ public sealed partial class MainWindowViewModel
 
         var request = _library.QueuedSelection;
         _attemptedQueuedSelection = request;
-        await ApplyModsAsync();
+        await ApplySelectionAsync();
         if (_library.QueuedSelection == request && IsGameRunning)
         {
             // A launch between the process check and Apply can defer the same request again.
@@ -78,21 +78,11 @@ public sealed partial class MainWindowViewModel
         }
     }
 
-    private void ClearQueuedSelection()
+    private void StopTrackingSelection()
     {
-        if (!HasQueuedSelection())
-        {
-            return;
-        }
-
-        try
+        if (_libraryReady && (HasQueuedSelection() || !_library.SelectionTrackingInitialized))
         {
             _library.SaveSelection(Mods.Select(m => m.ToRecord()), null);
-        }
-        catch (Exception error) when (IsLibraryError(error))
-        {
-            _attemptedQueuedSelection = _library.QueuedSelection;
-            SetStatus("Could not clear the queued mod changes. " + error.Message);
         }
     }
 
@@ -113,11 +103,7 @@ public sealed partial class MainWindowViewModel
         {
             if (!HasQueuedSelection())
             {
-                return "Changes not applied.";
-            }
-            if (AutomaticActionsPaused)
-            {
-                return "Pending - automatic actions are paused.";
+                return "Selection not applied. Change an enabled mod to apply this selection to this folder.";
             }
 
             if (IsGameRunning)
@@ -125,7 +111,8 @@ public sealed partial class MainWindowViewModel
                 return "Pending - applies when SnowRunner closes.";
             }
 
-            return _library.QueuedSelection == _attemptedQueuedSelection ? "Changes not applied." : "Pending - waiting to apply.";
+            return _library.QueuedSelection == _attemptedQueuedSelection
+                ? "Changes not applied. Use Check mods to try again." : "Pending - applying automatically.";
         }
 
         return report.HasWarnings ? "Mods applied. Some translations were skipped. Click a check result for details."

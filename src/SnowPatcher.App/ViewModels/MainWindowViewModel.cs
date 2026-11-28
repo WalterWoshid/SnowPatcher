@@ -77,11 +77,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     public bool CanAddMods => _libraryReady && CanEditMods;
     public bool CanEditMods => !_isApplying && !_isRestoring && !_updatingApplication && !_automaticWork && !_pendingInstallationRunning && !IsClosing;
     public bool IsApplying => _isApplying;
-    public bool CanApply => !_automaticWork && !_pendingInstallationRunning && CanApplySelection;
+    public bool ShowRecovery => _patchCheck?.NeedsRecovery == true;
+    public bool CanRecover => ShowRecovery && !_automaticWork && !_pendingInstallationRunning && CanApplySelection;
     private bool CanApplySelection => !IsClosing && _patchCheck?.CanApply == true && !_isApplying && !_isBackingUp && !_isRestoring && !_isCheckingCompatibility && !_updatingApplication &&
-        !Mods.Any(m => m.IsBusy || (m.IsEnabled && m.IsUnavailable)) && _archiveImportLock.CurrentCount > 0;
-    public string ApplyText => _isApplying ? "Applying..." : _patchCheck?.NeedsRecovery == true ? "Recover" : "Apply";
-    public string ApplyDetail => _patchCheck?.BlockReason ?? "Apply the enabled mods. Existing files are backed up first.";
+        !Mods.Any(m => m.IsBusy || (!ShowRecovery && m.IsEnabled && m.IsUnavailable)) && _archiveImportLock.CurrentCount > 0;
     public bool IsClosing => _isClosing;
     public bool CanCheckMods => !_automaticWork && !_pendingInstallationRunning && CanCheckSelection;
     private bool CanCheckSelection => _libraryReady && GameFolder.Length > 0 && Inspection is not null &&

@@ -13,8 +13,8 @@ The portable ZIP uses the same per-user library and update flow.
 ## Preferences and background checks
 
 **Options > Preferences** separates update checks from automatic installation.
-Checks and closing to the tray are on by default. Automatic updates, system startup
-and starting minimized are off. Game updates notify you when mods need reapplying.
+Checks and closing to the tray are on by default. Automatic downloads, system startup
+and starting minimized are off.
 
 Background mode keeps checking after the window is closed. Use the tray menu to
 open SnowPatcher, change preferences or exit. **File > Exit** always quits. A second
@@ -24,13 +24,12 @@ Game files are checked for changes once a minute; application and mod.io updates
 are checked every 30 minutes while SnowPatcher is running. Notifications are quiet
 and repeated checks do not repeat an alert. Completion notifications can be disabled.
 
-Automatic reapplication after a game update uses the last applied selection.
 Conflicts and interrupted transactions require review. Game writes wait for
 SnowRunner to close and the game launcher to finish. Automatic mod updates are checked together
 before replacing the working versions; previous ZIPs and game backups are retained.
 Queued automatic updates stop if the mod selection or game folder changes.
-**Options > Pause automatic actions** pauses the current session without disabling
-checks. A file transaction already in progress is allowed to finish.
+**Options > Pause automatic updates** pauses automatic app and mod downloads for
+the current session. Enabled mod changes still apply automatically.
 
 ## SnowPatcher updates
 
@@ -38,7 +37,7 @@ The version button checks GitHub Releases at startup and while the app is open.
 When an update is available, click it to download, verify and restart SnowPatcher.
 Only application files are replaced. Mod ZIPs, game backups and saves are kept.
 Failed installation restores the previous application files.
-Background updates postpone restarting if you reopen the app or pause automatic actions.
+Background updates postpone restarting if you reopen the app or pause automatic updates.
 
 New mod packages declare their minimum SnowPatcher version. If an update is needed,
 **Update & install** keeps the downloaded ZIP, updates SnowPatcher and resumes the
@@ -59,12 +58,10 @@ older copy. Rebuilt packages can share a version number; the menu
 distinguishes those copies by their hashes. Legacy ZIPs have no package ID and
 are matched by content only.
 
-Adding a mod or changing the enabled selection queues it for automatic
-application. SnowPatcher checks compatibility and backs up files before applying.
-If SnowRunner is open, the status shows that the changes will apply when it
-closes. The queue resumes when SnowPatcher is running and its game folder is
-selected. Use **Apply** to retry a failed change or to apply while automatic
-actions are paused.
+SnowPatcher picks up the enabled selection when upgrading from 1.6.0 or older.
+Adding a mod or changing the selection applies it automatically after compatibility
+checks and a backup. If SnowRunner is open, the footer shows that the changes will
+apply when it closes. Use **Check mods** to retry a failed change.
 
 The optional SnowPatcher indicator stays first and cannot be removed. It can be
 disabled like other mods.
@@ -89,14 +86,14 @@ Compatibility checks run after selection changes. **Check mods** runs a fresh
 check; click a result for the affected operation, resource and conflicting mod.
 Disabled mods are excluded. Download availability does not prove compatibility.
 
-After a game update or repair, open SnowPatcher and check the selection again.
-Apply can rebuild compatible patches against verified new originals. Changed
+After a game update or repair, SnowPatcher reapplies its compatible tracked
+selection against verified new originals. Changed
 required code stops the patch and needs review. Manual changes removed by the launcher
 need to be reapplied separately or supplied as SnowPatcher packages.
 
-## Apply, backups and restore
+## Patching, backups and restore
 
-Apply and restore require a closed game and stable installation files.
+Patching and restore require a closed game and stable installation files.
 SnowPatcher verifies and saves starting files, preimages and a backup before
 writing. Outputs are staged and checked again before replacement.
 
@@ -132,10 +129,11 @@ selection leaves game files untouched. Saves and launch options are not changed.
 edit a name, Enter/checkmark to save and Escape/X to cancel. A blank name restores
 the dated description. Renaming changes metadata only. Restore keeps a backup of
 the current archive first; older saved patch outputs remain recognizable.
+The restored archive stays in place until the mod selection changes.
 
 ## Recovery
 
-Apply records a recovery journal before replacing files. If a write fails, only
+SnowPatcher records a recovery journal before replacing files. If a write fails, only
 files still matching that transaction are rolled back. **Recover** completes an
 interrupted operation after the game is closed. Changed builds or external edits
 stop recovery and retain its copies.

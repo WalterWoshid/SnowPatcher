@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using SnowPatcher.Core.Patching;
 using SnowPatcher.Core.Updates;
 
@@ -7,10 +6,6 @@ namespace SnowPatcher.Core.Settings;
 
 public sealed class PreferencesStore
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(UpdateFiles.JsonOptions)
-    {
-        Converters = { new JsonStringEnumConverter<GameUpdateBehavior>() }
-    };
     private readonly string _path;
 
     public PreferencesStore(string? directory = null)
@@ -29,8 +24,8 @@ public sealed class PreferencesStore
 
         try
         {
-            var preferences = JsonSerializer.Deserialize<AppPreferences>(File.ReadAllBytes(_path), JsonOptions);
-            if (preferences is null || preferences.FormatVersion != 1 || !Enum.IsDefined(preferences.GameUpdates) ||
+            var preferences = JsonSerializer.Deserialize<AppPreferences>(File.ReadAllBytes(_path), UpdateFiles.JsonOptions);
+            if (preferences is null || preferences.FormatVersion != 1 ||
                 (preferences.GameFolder is not null && !Path.IsPathFullyQualified(preferences.GameFolder)))
             {
                 throw new InvalidDataException("The saved preferences are not supported by this version.");
@@ -48,7 +43,7 @@ public sealed class PreferencesStore
         var temporary = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            PatchStorage.SaveNew(temporary, JsonSerializer.SerializeToUtf8Bytes(preferences.Normalize(), JsonOptions));
+            PatchStorage.SaveNew(temporary, JsonSerializer.SerializeToUtf8Bytes(preferences.Normalize(), UpdateFiles.JsonOptions));
             File.Move(temporary, _path, overwrite: true);
         }
         finally

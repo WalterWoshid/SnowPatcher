@@ -10,20 +10,17 @@ public sealed partial class MainWindowViewModel
 {
     private bool _automaticWork;
     private Task? _automaticTask;
-    private bool _automaticActionsPaused;
-    public bool AutomaticActionsPaused
+    private bool _automaticUpdatesPaused;
+    public bool AutomaticUpdatesPaused
     {
-        get => _automaticActionsPaused;
-        set { _automaticActionsPaused = value; RaisePropertyChanged(); }
+        get => _automaticUpdatesPaused;
+        set { _automaticUpdatesPaused = value; RaisePropertyChanged(); }
     }
     public bool IsAutomaticWork => _automaticWork;
     public bool IsReadyForMaintenance => _libraryReady && !_automaticWork && !_isApplying && !_isRestoring && !_isBackingUp && !_isCheckingCompatibility &&
         !_updatingApplication && !_pendingInstallationRunning && !IsClosing && _archiveImportLock.CurrentCount > 0 && !Mods.Any(m => m.IsBusy);
-    public bool GameNeedsReapply => _patchCheck?.GameNeedsReapply == true;
     public bool MatchesAppliedSelection => _patchCheck?.MatchesAppliedSelection == true;
-    public bool HasPendingGameChanges => _patchCheck?.HasPendingChanges == true;
     public bool NeedsManualRecovery => _patchCheck?.NeedsRecovery == true;
-    public string? AutomaticBlockReason => _patchCheck?.BlockReason;
     public bool IsGameRunning => GameFolder.Length > 0 && GameSessionGuard.GetRestoreBlockReason(new GameInstallation(GameFolder)) is not null;
 
     public Task<AutomaticModResult> UpdateModsAutomaticallyAsync()
@@ -56,7 +53,7 @@ public sealed partial class MainWindowViewModel
             {
                 foreach (var mod in candidates)
                 {
-                    if (!CurrentPreferences.AutomaticallyUpdateMods || AutomaticActionsPaused)
+                    if (!CurrentPreferences.AutomaticallyUpdateMods || AutomaticUpdatesPaused)
                     {
                         return new AutomaticModResult(0);
                     }
@@ -93,7 +90,7 @@ public sealed partial class MainWindowViewModel
                     return new AutomaticModResult(0, detail);
                 }
 
-                if (!CurrentPreferences.AutomaticallyUpdateMods || AutomaticActionsPaused || IsGameRunning)
+                if (!CurrentPreferences.AutomaticallyUpdateMods || AutomaticUpdatesPaused || IsGameRunning)
                 {
                     return new AutomaticModResult(0);
                 }
@@ -113,31 +110,6 @@ public sealed partial class MainWindowViewModel
         {
             NoticeApplicationRequirement(error);
             return new AutomaticModResult(0, error.Message);
-        }
-        finally { SetAutomaticWork(false); }
-    }
-
-    public Task<bool> ReapplyModsAutomaticallyAsync()
-    {
-        if (AutomaticActionsPaused || CurrentPreferences.GameUpdates != Core.Settings.GameUpdateBehavior.ReapplyMods ||
-            !IsReadyForMaintenance || !MatchesAppliedSelection || !GameNeedsReapply || NeedsManualRecovery || !CanApplySelection || IsGameRunning)
-        {
-            return Task.FromResult(false);
-        }
-
-        var task = ReapplyModsAutomaticallyCoreAsync();
-        _automaticTask = task;
-        return task;
-    }
-
-    private async Task<bool> ReapplyModsAutomaticallyCoreAsync()
-    {
-        SetAutomaticWork(true);
-        try
-        {
-            _applyTask = ApplyCoreAsync(automatic: true);
-            await _applyTask;
-            return _patchCheck is { HasPendingChanges: false, BlockReason: null, Report.HasBlockingIssues: false };
         }
         finally { SetAutomaticWork(false); }
     }

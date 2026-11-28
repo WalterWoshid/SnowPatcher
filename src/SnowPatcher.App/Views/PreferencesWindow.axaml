@@ -13,7 +13,7 @@
           <TextBlock Text="Use File &gt; Exit to stop background checks." Foreground="#555555" Margin="24,-4,0,8" />
           <TextBlock Text="Notifications" FontWeight="SemiBold" />
           <CheckBox Content="Notify when updates or mods need attention" IsChecked="{Binding NotifyAttention, Mode=TwoWay}" />
-          <CheckBox Content="Notify after automatic updates or mod application" IsChecked="{Binding NotifyCompleted, Mode=TwoWay}" />
+          <CheckBox Content="Notify after automatic updates" IsChecked="{Binding NotifyCompleted, Mode=TwoWay}" />
         </StackPanel>
       </TabItem>
       <TabItem Header="Updates">
@@ -24,17 +24,8 @@
                     IsChecked="{Binding AutomaticallyUpdateApplication, Mode=TwoWay}" IsEnabled="{Binding CheckApplicationUpdates}" />
           <TextBlock Text="Mods" FontWeight="SemiBold" />
           <CheckBox Content="Check mod.io for mod updates" IsChecked="{Binding CheckModUpdates, Mode=TwoWay}" />
-          <CheckBox Content="Automatically update and apply enabled mods" Margin="24,0,0,8"
+          <CheckBox Content="Automatically download updates for enabled mods" Margin="24,0,0,8"
                     IsChecked="{Binding AutomaticallyUpdateMods, Mode=TwoWay}" IsEnabled="{Binding CheckModUpdates}" />
-          <TextBlock Text="After SnowRunner updates" FontWeight="SemiBold" />
-          <ComboBox SelectedIndex="{Binding GameUpdateAction, Mode=TwoWay}" HorizontalAlignment="Stretch"
-                    AutomationProperties.Name="After SnowRunner updates">
-            <ComboBoxItem Content="Notify me when mods need reapplying" />
-            <ComboBoxItem Content="Show SnowPatcher when mods need reapplying" />
-            <ComboBoxItem Content="Reapply compatible mods automatically" />
-          </ComboBox>
-          <TextBlock Text="Automatic changes wait for SnowRunner to close. Compatibility checks and backups always run."
-                     TextWrapping="Wrap" Foreground="#555555" Margin="0,2,0,0" />
         </StackPanel>
       </TabItem>
     </TabControl>

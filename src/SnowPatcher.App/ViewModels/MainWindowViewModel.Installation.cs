@@ -6,7 +6,7 @@ namespace SnowPatcher.App.ViewModels;
 
 public sealed partial class MainWindowViewModel
 {
-    public async Task SelectGameFolderAsync(string path)
+    public async Task SelectGameFolderAsync(string path, bool chosenByUser = false)
     {
         if (IsClosing)
         {
@@ -20,7 +20,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        await SetGameFolderAsync(installation);
+        await SetGameFolderAsync(installation, chosenByUser);
     }
 
     public async Task AutoDetectGameFolderAsync()
@@ -65,7 +65,7 @@ public sealed partial class MainWindowViewModel
         }
     }
 
-    private async Task SetGameFolderAsync(GameInstallation installation)
+    private async Task SetGameFolderAsync(GameInstallation installation, bool chosenByUser = false)
     {
         if (IsClosing)
         {
@@ -83,6 +83,8 @@ public sealed partial class MainWindowViewModel
         _patchCheck = null;
         Compatibility = null;
         SetCompatibilitySummary("");
+        var folderChanged = !string.Equals(_gameFolder, installation.RootDirectory,
+            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
         _gameFolder = installation.RootDirectory;
         try
         { _preferences?.RememberGameFolder(_gameFolder); }
@@ -108,6 +110,10 @@ public sealed partial class MainWindowViewModel
                 }
 
                 Inspection = result;
+                if (chosenByUser && folderChanged && _libraryReady && result.BuildId is not null)
+                {
+                    SaveLibrary(selectionChanged: true);
+                }
                 ShowBuild(result);
                 SetStatus(result.State == FileVerificationState.UnableToVerify ? result.Detail : "");
 

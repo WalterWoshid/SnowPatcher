@@ -159,7 +159,7 @@ public partial class MainWindow : Window
 
             if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } path)
             {
-                await ViewModel.SelectGameFolderAsync(path);
+                await ViewModel.SelectGameFolderAsync(path, chosenByUser: true);
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException)
@@ -204,7 +204,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void OnCheckMods(object? sender, RoutedEventArgs args) => await ViewModel.CheckCompatibilityAsync();
+    private async void OnCheckMods(object? sender, RoutedEventArgs args) => await ViewModel.RetryCompatibilityAsync();
 
     private async void OnPreviousVersions(object? sender, RoutedEventArgs args)
     {
@@ -249,7 +249,7 @@ public partial class MainWindow : Window
             ViewModel.SetStatus(error.Message);
         }
     }
-    private async void OnApplyMods(object? sender, RoutedEventArgs args) => await ViewModel.ApplyModsAsync();
+    private async void OnRecover(object? sender, RoutedEventArgs args) => await ViewModel.RecoverAsync();
 
     private async void OnCompatibilityDetails(object? sender, RoutedEventArgs args)
     {

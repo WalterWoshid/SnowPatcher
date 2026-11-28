@@ -24,7 +24,7 @@ public sealed partial class MainWindowViewModel
     public string? PendingGameFolder => _acceptedInstallation?.GameFolder;
     public bool NeedsNewerApplication => RequiredSnowPatcherVersion is { } minimum && SnowPatcherVersion.Compare(SnowPatcherVersion.Current, minimum) < 0;
     public bool CanResumeModInstallation => _acceptedInstallation is { } request &&
-        (!request.Automatic || CurrentPreferences.AutomaticallyUpdateMods && !AutomaticActionsPaused) &&
+        (!request.Automatic || CurrentPreferences.AutomaticallyUpdateMods && !AutomaticUpdatesPaused) &&
         request.Archives.All(a => SnowPatcherVersion.Compare(a.RequiredVersion, SnowPatcherVersion.Current) <= 0);
     public string PendingInstallationText => _pendingInstallationText;
 
@@ -131,20 +131,22 @@ public sealed partial class MainWindowViewModel
                 _acceptedInstallation = request;
             }
 
+            if (request.Automatic && (!CurrentPreferences.AutomaticallyUpdateMods || AutomaticUpdatesPaused))
+            {
+                SetPendingInstallationText("Automatic mod updates are paused. Resume updates to finish installing this mod.");
+                return false;
+            }
+
+            TrackSelection(Mods.Select(m => m.ToRecord()));
             if (GameFolder.Length == 0)
             {
-                SetPendingInstallationText("The mod was added. Choose your SnowRunner folder, then click Apply.");
+                SetPendingInstallationText("The mod was added. Choose your SnowRunner folder to finish installing it.");
                 return false;
             }
 
             SetPendingInstallationText("Checking game files and mod compatibility...");
             await StartCompatibilityAsync(false);
-            if (request.Automatic && (!CurrentPreferences.AutomaticallyUpdateMods || AutomaticActionsPaused))
-            {
-                SetPendingInstallationText("Automatic installation is paused. Click Apply to finish manually, or enable automatic updates again.");
-                return false;
-            }
-            if (CanApplySelection)
+            if (CanApplySelection && !ShowRecovery && !IsGameRunning)
             {
                 SetPendingInstallationText("Backing up game files and installing mods...");
                 _applyTask = ApplyCoreAsync(automatic: _automaticWork);
