@@ -27,6 +27,7 @@ public sealed partial class PatchInstaller
         var baseline = new Dictionary<string, byte[]?>(StringComparer.OrdinalIgnoreCase);
         var observed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var usesSavedBaseline = false;
+        byte[]? mergedTranslations = null;
         var needsRecovery = store.ReadJournal() is not null;
         if (needsRecovery)
         {
@@ -46,22 +47,37 @@ public sealed partial class PatchInstaller
 
             // Without launcher references, exact saved file hashes still identify our own state after an unrelated update.
             var canUseSavedFiles = sameBuild || installationState.Store == GameStore.Manual;
-            var managed = canUseSavedFiles && previous.Files.All(f => PatchStorage.Hash(current[f.Path]) is var hash && (hash == f.OutputHash || hash == f.BaselineHash));
+            var managed = canUseSavedFiles && previous.Files.All(f => observed[f.Path] == f.OutputHash || observed[f.Path] == f.BaselineHash);
             var restored = !managed && sameBuild ? store.FindMatchingHistory(installationState, current, token) : null;
-            if (managed || restored is not null)
+            string? translationConflict = null;
+            if (!managed && restored is null && sameBuild)
+            {
+                try
+                {
+                    mergedTranslations = TryMergeExternalTranslations(store, previous, current, observed, token);
+                }
+                catch (Exception error) when (error is CheckFailure or InvalidDataException or EndOfStreamException)
+                {
+                    translationConflict = error.Message;
+                }
+            }
+
+            if (managed || restored is not null || mergedTranslations is not null)
             {
                 foreach (var file in (restored ?? previous).Files)
                 {
                     baseline[file.Path] = store.Blob(file.BaselineHash);
                 }
 
+                if (mergedTranslations is not null)
+                {
+                    baseline[InitialArchive] = mergedTranslations;
+                }
                 usesSavedBaseline = true;
             }
             else
             {
-                // Only first ownership may adopt manual changes. After ownership,
-                // accepting arbitrary outputs as a new baseline could bake our
-                // own patches into it and make disabling them lose other edits.
+                // Unknown external edits could bake existing patches into the new baseline.
                 try
                 {
                     GameInstallationVerifier.VerifyOriginals(installation, installationState, current);
@@ -72,7 +88,7 @@ public sealed partial class PatchInstaller
                 }
                 catch (Exception error) when (error is IOException or InvalidDataException)
                 {
-                    reason = "Game files changed outside SnowPatcher. The saved starting files and backups were kept. " + error.Message;
+                    reason = "Game files changed outside SnowPatcher. The saved starting files and backups were kept. " + (translationConflict ?? error.Message);
                     foreach (var file in previous.Files)
                     {
                         baseline[file.Path] = store.Blob(file.BaselineHash);
@@ -114,7 +130,8 @@ public sealed partial class PatchInstaller
         var mods = report.ModOrder.Where(packages.ContainsKey).Select(id => packages[id]).Select(p => new ManagedMod(p.Manifest.Id, p.Manifest.Version, p.ArchiveSha256,
             p.Manifest.Operations.Where(o => appliedOperations.Contains((p.Manifest.Id, o.Id))).Select(o => o.Id).ToArray())).ToArray();
         var matchesSelection = previous is not null && SameMods(previous.Mods, mods);
-        var pending = outputs.Any(p => PatchStorage.Hash(p.Value) != PatchStorage.Hash(PatchStorage.ReadFile(PatchStorage.GamePath(installation, p.Key)))) ||
+        var pending = mergedTranslations is not null ||
+            outputs.Any(p => PatchStorage.Hash(p.Value) != PatchStorage.Hash(PatchStorage.ReadFile(PatchStorage.GamePath(installation, p.Key)))) ||
             (previous is null ? mods.Length > 0 : !matchesSelection || previous.Mods.Zip(mods).Any(pair => !pair.First.Operations.SequenceEqual(pair.Second.Operations)));
         if (report.HasBlockingIssues)
         {

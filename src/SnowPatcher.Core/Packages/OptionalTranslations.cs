@@ -52,7 +52,9 @@ internal static class OptionalTranslations
     private static bool IsStringTable(PackageOperation operation) =>
         operation.Type == "strings.edit" && operation.Target.File == "preload/paks/client/initial.pak" &&
         operation.Target.Members is [{ Format: "zip", Name: var name }] &&
-        name.StartsWith("[strings]/strings_", StringComparison.Ordinal) &&
+        IsLanguageTableName(name);
+
+    internal static bool IsLanguageTableName(string name) => name.StartsWith("[strings]/strings_", StringComparison.Ordinal) &&
         name.EndsWith(".str", StringComparison.Ordinal) && name.LastIndexOf('/') == "[strings]".Length;
 
     private static bool IsOptIn(PackageOperation operation) =>

@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text;
 using System.Text.Json;
 using SnowPatcher.Core;
 using SnowPatcher.Core.Compatibility;
@@ -32,6 +33,37 @@ try
         "Required English edits must merge without changing comments, other rows or CRLF.");
     await merge.ApplyAsync(mergeGame, []);
     Require(Read(mergeGame, english) == unrelatedRows && Read(mergeGame, czech) == unrelatedRows, "Rollback must preserve the manual edits.");
+
+    var replaceStock = Package("replace-stock-label", "1.5.0", [Strings("english", english, before: "stock", text: "Managed", key: "ORIGINAL")]);
+    var (external, externalGame) = Fixture("external-translations", original);
+    await external.ApplyAsync(externalGame, [legacy, replaceStock]);
+    const string manual = "MANUAL_LABEL = \"Česky\" // keep this row\r\n";
+    Rewrite(externalGame, english, "ORIGINAL \"Managed\" // translator comment\r\n" + manual + "MOD_CAPTION\t\"Caption\"\r\n", Encoding.Unicode);
+    Require((await external.CheckAsync(externalGame, [legacy, replaceStock])).CanApply,
+        "A managed archive must accept unrelated external translations.");
+    await external.ApplyAsync(externalGame, [legacy, replaceStock]);
+    Require(!(await external.CheckAsync(externalGame, [legacy, replaceStock])).HasPendingChanges,
+        "A merged translation must be recorded even when the final English text already matches.");
+    await external.ApplyAsync(externalGame, []);
+    Require(Read(externalGame, english) == "ORIGINAL \"stock\" // translator comment\r\n" + manual,
+        "Disabling must remove SnowPatcher's labels and keep the external edits and formatting.");
+    Require(ReadRaw(externalGame, english).AsSpan().StartsWith(Encoding.Unicode.GetPreamble()), "The external UTF-16 encoding was lost.");
+
+    await external.ApplyAsync(externalGame, [legacy]);
+    Rewrite(externalGame, english, "ORIGINAL \"Manual replacement\"\r\n" + manual, Encoding.Unicode);
+    await external.ApplyAsync(externalGame, [legacy]);
+    Require(Read(externalGame, english).Contains("MOD_CAPTION\t\"Caption\"", StringComparison.Ordinal),
+        "A replacement table that lost a managed label must get that label back.");
+    Rewrite(externalGame, english, Read(externalGame, english).Replace("Caption", "Conflicting manual caption", StringComparison.Ordinal), Encoding.Unicode);
+    var externalConflict = await external.CheckAsync(externalGame, [legacy]);
+    Require(!externalConflict.CanApply && externalConflict.BlockReason?.Contains("Language key MOD_CAPTION", StringComparison.Ordinal) == true,
+        "A conflict with an externally changed managed key must name the key.");
+
+    var (nonLanguage, nonLanguageGame) = Fixture("external-non-language", original);
+    Rewrite(nonLanguageGame, "other.xml", "<original />", Encoding.UTF8);
+    await nonLanguage.ApplyAsync(nonLanguageGame, [legacy]);
+    Rewrite(nonLanguageGame, "other.xml", "<changed />", Encoding.UTF8);
+    Require(!(await nonLanguage.CheckAsync(nonLanguageGame, [legacy])).CanApply, "Unexplained changes outside a language table must still block.");
 
     var (failedTranslation, failedGame) = Fixture("unsupported", unsupported);
     var skipped = await failedTranslation.CheckAsync(failedGame, [legacy]);
@@ -176,6 +208,23 @@ static string Read(GameInstallation game, string member)
     using var zip = ZipFile.OpenRead(game.InitialPakPath);
     using var reader = new StreamReader(zip.GetEntry(member)!.Open());
     return reader.ReadToEnd();
+}
+
+static byte[] ReadRaw(GameInstallation game, string member)
+{
+    using var zip = ZipFile.OpenRead(game.InitialPakPath);
+    using var input = zip.GetEntry(member)!.Open();
+    using var bytes = new MemoryStream();
+    input.CopyTo(bytes);
+    return bytes.ToArray();
+}
+
+static void Rewrite(GameInstallation game, string member, string text, Encoding encoding)
+{
+    using var zip = ZipFile.Open(game.InitialPakPath, ZipArchiveMode.Update);
+    zip.GetEntry(member)?.Delete();
+    using var writer = new StreamWriter(zip.CreateEntry(member).Open(), encoding);
+    writer.Write(text);
 }
 
 static void Require(bool condition, string message)

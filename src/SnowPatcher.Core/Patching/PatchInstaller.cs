@@ -117,14 +117,19 @@ public sealed partial class PatchInstaller
             foreach (var (relative, after) in prepared.Outputs)
             {
                 var before = PatchStorage.ReadFile(PatchStorage.GamePath(installation, relative));
-                if (PatchStorage.Hash(before) == PatchStorage.Hash(after))
+                var beforeHash = PatchStorage.Hash(before);
+                var afterHash = PatchStorage.Hash(after);
+                if (afterHash != PatchStorage.Hash(prepared.Baseline[relative]))
+                {
+                    store.SaveBlob(after);
+                }
+                if (beforeHash == afterHash)
                 {
                     continue;
                 }
 
                 store.SaveBlob(before);
-                store.SaveBlob(after);
-                changes.Add(new JournalFile(relative, PatchStorage.Hash(before), PatchStorage.Hash(after)));
+                changes.Add(new JournalFile(relative, beforeHash, afterHash));
             }
 
             var id = Guid.NewGuid().ToString("N");

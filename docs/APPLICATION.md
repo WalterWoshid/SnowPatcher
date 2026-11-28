@@ -101,7 +101,12 @@ SnowPatcher verifies and saves starting files, preimages and a backup before
 writing. Outputs are staged and checked again before replacement.
 
 Existing manual changes can become the starting files when all patch guards
-pass. Once an installation is managed, unexplained external changes block Apply.
+pass. If another tool edits a language table after patching, SnowPatcher can merge
+those edits and restore its own missing labels. Disabling the mods keeps the
+external translations. If both change the same key to different values,
+SnowPatcher reports that key and blocks the patch.
+
+Unexplained changes outside language tables still block patching.
 Verified launcher originals and recorded historical outputs can be recognized
 without treating unknown modifications as safe starting files.
 
