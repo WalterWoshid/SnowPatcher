@@ -81,19 +81,7 @@ internal static partial class TextEdits
                     throw new CheckFailure("changed", "The SSO property to remove is missing.");
                 }
 
-                var end = current.End;
-                var after = end;
-                while (after < encoding.Text.Length && char.IsWhiteSpace(encoding.Text[after]))
-                {
-                    after++;
-                }
-
-                if (after < encoding.Text.Length && encoding.Text[after] == ',')
-                {
-                    end = after + 1;
-                }
-
-                replacements.Add(new Replacement(property.Start, end, ""));
+                replacements.Add(RemoveSsoProperty(encoding.Text, property));
             }
             else if (current is not null)
             {
@@ -157,6 +145,18 @@ internal static partial class TextEdits
             var fragment = TextEncoding.Read(package.ReadPayload(definition.GetProperty("ssoFile").GetString()!, token));
             return new SsoParser(fragment.Text).Fragment();
         }
+    }
+
+    private static Replacement RemoveSsoProperty(string text, Property property)
+    {
+        var end = property.Value.End;
+        var after = end;
+        while (after < text.Length && char.IsWhiteSpace(text[after]))
+        {
+            after++;
+        }
+
+        return new Replacement(property.Start, after < text.Length && text[after] == ',' ? after + 1 : end, "");
     }
 
     private static (Node Parent, Node? Value, Property? Property) Resolve(Node root, string[] path)

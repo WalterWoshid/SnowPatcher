@@ -98,32 +98,35 @@ SnowPatcher verifies and saves starting files, preimages and a backup before
 writing. Outputs are staged and checked again before replacement.
 
 Existing manual changes can become the starting files when all patch guards
-pass. If another tool edits a language table after patching, SnowPatcher can merge
-those edits and restore its own missing labels. Disabling the mods keeps the
-external translations. If both change the same key to different values,
-SnowPatcher reports that key and blocks the patch.
+pass. If another tool edits game files after patching, SnowPatcher compares them
+with its saved starting files and last output. It can preserve edits to separate
+archive entries, translation keys, XML attributes and SSO properties. These edits
+stay when mods are disabled. Changes to the same field or to a shared resource
+SnowPatcher cannot safely separate block the operation and name the resource.
 
-Unexplained changes outside language tables still block patching.
 Verified launcher originals and recorded historical outputs can be recognized
 without treating unknown modifications as safe starting files.
 
 Epic's local BuildPatch manifest supplies original-file checksums. When reference data
-is missing or unreadable, existing file checks still apply; unexplained changes to an
-already managed installation require refreshed reference data or a recorded backup.
+is missing or unreadable, existing file checks still apply. Changes that cannot be
+merged require verified originals or a recorded backup.
 Unfinished Epic installs, validation and resumable updates block writes.
 
 Manual installations use the same patch guards, backups and rollback. Without a
 launcher manifest, SnowPatcher cannot prove that externally replaced files are
-originals. Recorded starting files and historical outputs remain recognizable;
-unknown changes to managed files require restoring those starting files or a backup.
+originals. Recorded starting files and historical outputs remain recognizable.
+Changes that cannot be merged require restoring those starting files or a backup.
 Recognized launcher updates still block writes while in progress.
 
 Epic installation handling is checked with launcher-layout fixtures and real Epic
 manifest files. In-game behavior on an Epic copy of SnowRunner still needs confirmation;
 the Steam build number in a mod package is not evidence of Epic compatibility.
 
-Disabling all mods restores the saved starting files. Reapplying an unchanged
-selection leaves game files untouched. Saves and launch options are not changed.
+Disabling a mod removes its changes and keeps the other enabled mods. SnowPatcher
+backs up the current archive, including manual edits, before writing. Disabling
+all mods leaves the saved starting files with any independent edits merged in.
+When the selection and game files are unchanged, SnowPatcher skips the write.
+Saves and launch options are not changed.
 
 **Backups...** lists snapshots for the installed build. Use the pencil or F2 to
 edit a name, Enter/checkmark to save and Escape/X to cancel. A blank name restores

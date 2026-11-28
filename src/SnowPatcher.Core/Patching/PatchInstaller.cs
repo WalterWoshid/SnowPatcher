@@ -7,7 +7,7 @@ using SnowPatcher.Core.Mods;
 namespace SnowPatcher.Core.Patching;
 
 public sealed record PatchCheckResult(CompatibilityReport Report, bool CanApply, bool HasPendingChanges, string? BlockReason, bool NeedsRecovery = false,
-    bool GameNeedsReapply = false, bool MatchesAppliedSelection = false);
+    bool GameNeedsReapply = false, bool MatchesAppliedSelection = false, bool InstallationBlocked = false);
 public sealed record PatchApplyResult(bool Changed, int FileCount, string BackupDirectory, bool Recovered = false, bool HasWarnings = false);
 public sealed partial class PatchInstaller
 {

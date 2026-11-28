@@ -129,7 +129,9 @@ internal static class ContainerWriter
             result = output.ToArray();
         }
         var reread = ResourceContainer.Read(result, format, token);
-        if (!reread.Names.SequenceEqual(members.Keys) || members.Any(p => !p.Value.AsSpan().SequenceEqual(reread.Get(p.Key))))
+        // ZIP additions go at the end even when the in-memory dictionary reuses a deleted slot.
+        if ((format == "zip" ? reread.Names.Count() != members.Count : !reread.Names.SequenceEqual(members.Keys)) ||
+            members.Any(p => reread.Get(p.Key) is not { } bytes || !p.Value.AsSpan().SequenceEqual(bytes)))
         {
             throw new InvalidDataException("The generated container failed its content verification.");
         }

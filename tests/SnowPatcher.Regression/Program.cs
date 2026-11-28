@@ -59,12 +59,6 @@ try
     Require(!externalConflict.CanApply && externalConflict.BlockReason?.Contains("Language key MOD_CAPTION", StringComparison.Ordinal) == true,
         "A conflict with an externally changed managed key must name the key.");
 
-    var (nonLanguage, nonLanguageGame) = Fixture("external-non-language", original);
-    Rewrite(nonLanguageGame, "other.xml", "<original />", Encoding.UTF8);
-    await nonLanguage.ApplyAsync(nonLanguageGame, [legacy]);
-    Rewrite(nonLanguageGame, "other.xml", "<changed />", Encoding.UTF8);
-    Require(!(await nonLanguage.CheckAsync(nonLanguageGame, [legacy])).CanApply, "Unexplained changes outside a language table must still block.");
-
     var (failedTranslation, failedGame) = Fixture("unsupported", unsupported);
     var skipped = await failedTranslation.CheckAsync(failedGame, [legacy]);
     Require(skipped.CanApply && skipped.Report.Mods[0].Status == "Text warning" &&
@@ -129,6 +123,24 @@ try
     Require(!(await dependency.CheckAsync(dependencyGame, [legacy, dependent])).CanApply,
         "A required operation must not be allowed to depend on optional output.");
 
+    var validDependent = Package("valid-dependent", "1.5.0", [Strings("own-label", english, key: "DEPENDENT_LABEL")], "repair-transfer");
+    await dependency.ApplyAsync(dependencyGame, [legacy, validDependent]);
+    Rewrite(dependencyGame, english, Read(dependencyGame, english) + manual, Encoding.UTF8);
+    var beforeBlockedDisable = File.ReadAllBytes(dependencyGame.InitialPakPath);
+    var missingDependency = await dependency.CheckAsync(dependencyGame, [validDependent]);
+    Require(!missingDependency.CanApply && missingDependency.Report.Mods[0].Status == "Required mods",
+        "A safely mergeable manual edit must not bypass enabled mods' dependencies.");
+    try
+    {
+        await dependency.ApplyAsync(dependencyGame, [validDependent]);
+        throw new InvalidOperationException("Apply removed a required mod.");
+    }
+    catch (InvalidOperationException error) when (error.Message == missingDependency.BlockReason)
+    {
+        Require(File.ReadAllBytes(dependencyGame.InitialPakPath).AsSpan().SequenceEqual(beforeBlockedDisable),
+            "Removing a required mod must leave the edited archive byte-for-byte intact.");
+    }
+
     try
     {
         Package("invalid-opt-in", "1.5.0", [Strings("czech", czech, optional: true)]);
@@ -137,6 +149,8 @@ try
     catch (InvalidDataException error) when (error.Message.Contains("English", StringComparison.Ordinal)) { }
 
     Console.WriteLine("Translation merge and compatibility regression checks passed.");
+
+    await ExternalEditChecks.RunAsync(directory.FullName, legacy);
 
     var (auto, autoGame) = Fixture("automatic-selection", original);
     var (_, otherGame) = Fixture("other-installation", original);
